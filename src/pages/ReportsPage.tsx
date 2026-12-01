@@ -24,6 +24,7 @@ import { useAccounts, useCategories, useHousehold, useTransactions } from '@/hoo
 import { calculateMonthlySummary, toMonthKey } from '@/lib/finance'
 import { buildMonthlyTrend, buildTransactionsCsv, downloadCsv, generateInsights } from '@/lib/phase5'
 import { formatMoney } from '@/lib/money'
+import { toast } from '@/stores/toast'
 import { cn } from '@/lib/utils'
 
 export function ReportsPage() {
@@ -58,6 +59,7 @@ export function ReportsPage() {
   const handleExportCsv = () => {
     const csv = buildTransactionsCsv(transactions, categories, accounts, members)
     downloadCsv(`cuentas-en-orden-${monthKey}.csv`, csv)
+    toast.success('Archivo CSV descargado')
   }
 
   const formatAxis = (v: number) => {

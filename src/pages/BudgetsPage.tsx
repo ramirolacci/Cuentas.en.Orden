@@ -34,6 +34,7 @@ import { getInitials, todayIso, toMonthKey } from '@/lib/finance'
 import { calculateBudgetReport, calculateCoupleBalance, type DebtTransfer } from '@/lib/phase3'
 import { formatMoney, parseMoneyInput } from '@/lib/money'
 import type { Budget } from '@/lib/types'
+import { toast } from '@/stores/toast'
 import { cn } from '@/lib/utils'
 
 export function BudgetsPage() {
@@ -129,6 +130,7 @@ export function BudgetsPage() {
       settled_on: today,
       note: 'Saldado del mes',
     })
+    toast.success('¡Cuentas saldadas! 🎉')
   }
 
   return (

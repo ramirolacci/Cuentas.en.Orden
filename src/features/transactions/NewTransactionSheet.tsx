@@ -18,6 +18,7 @@ import { formatMoney, parseMoneyInput } from '@/lib/money'
 import { todayIso } from '@/lib/finance'
 import { buildInstallmentPlan } from '@/lib/phase2'
 import { SPLIT_MODE_LABELS, type SplitMode, type Transaction, type TransactionType } from '@/lib/types'
+import { toast } from '@/stores/toast'
 import { cn } from '@/lib/utils'
 
 const INSTALLMENT_PRESETS = [1, 3, 6, 9, 12, 18] as const
@@ -143,6 +144,7 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
             installment_total: p.total,
           })),
         )
+        toast.success(`Guardado en ${installments} cuotas`)
       } else {
         await saveTx.mutateAsync({
           id: editing?.id,
@@ -162,6 +164,7 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
           installment_number: editing?.installment_number ?? null,
           installment_total: editing?.installment_total ?? null,
         })
+        toast.success(editing ? 'Movimiento actualizado' : 'Movimiento guardado')
       }
       onClose()
     } catch (err) {

@@ -59,5 +59,13 @@ supabase/
 | 3 | Presupuestos, división en pareja, "quién debe a quién" | ✅ |
 | 4 | ARS/USD con cotizaciones, metas de ahorro | ✅ |
 | 5 | Reportes, insights, exportación | ✅ |
-| 6 | PWA offline, notificaciones, pulido | ⏳ |
-| 7 | Capacitor → Play Store / App Store | |
+| 6 | PWA offline, notificaciones, pulido | ✅ |
+| 7 | Capacitor → Play Store / App Store | ⏳ |
+
+## Publicar gratis en Vercel / Netlify
+
+1. Subí el repositorio a GitHub.
+2. Importalo en **Vercel** o **Netlify** (detecta Vite automáticamente; ya incluye `vercel.json` y `public/_redirects`).
+3. Cargá las 2 variables de entorno `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+4. En **Supabase → Authentication → URL Configuration**, poné tu URL pública como **Site URL**.
+5. ¡Listo! Ambos pueden abrirla desde el celular e instalarla en la pantalla de inicio como app nativa.

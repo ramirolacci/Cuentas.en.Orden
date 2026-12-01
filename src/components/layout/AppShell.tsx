@@ -2,6 +2,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { ArrowLeftRight, Home, Menu, PieChart, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { NewTransactionSheet } from '@/features/transactions/NewTransactionSheet'
+import { OfflineBanner } from '@/components/pwa/PwaStatus'
+import { Toaster } from '@/components/ui/Toaster'
 import { useUiStore } from '@/stores/ui'
 
 const NAV = [
@@ -45,9 +47,12 @@ export function AppShell() {
       </aside>
 
       {/* Contenido */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-32 pt-safe md:px-8 md:pb-10">
-        <Outlet />
-      </main>
+      <div className="flex flex-1 flex-col">
+        <OfflineBanner />
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-32 pt-safe md:px-8 md:pb-10">
+          <Outlet />
+        </main>
+      </div>
 
       {/* Navegación inferior — móvil */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-safe backdrop-blur-lg md:hidden">
@@ -71,6 +76,7 @@ export function AppShell() {
       </nav>
 
       <NewTransactionSheet open={txSheetOpen} editing={editingTx} onClose={closeTxSheet} />
+      <Toaster />
     </div>
   )
 }

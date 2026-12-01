@@ -1,10 +1,11 @@
-import { lazy, StrictMode, Suspense } from 'react'
+import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from '@/lib/auth'
 import { AppGate } from '@/components/layout/AppGate'
 import { AppShell } from '@/components/layout/AppShell'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { HomePage } from '@/pages/HomePage'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 import { BudgetsPage } from '@/pages/BudgetsPage'
@@ -12,19 +13,34 @@ import { MorePage } from '@/pages/MorePage'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { CategoriesPage } from '@/pages/CategoriesPage'
 import { HouseholdPage } from '@/pages/HouseholdPage'
-import { RecurringPage } from '@/pages/RecurringPage'
-import { CardsPage } from '@/pages/CardsPage'
-import { GoalsPage } from '@/pages/GoalsPage'
 import { initTheme } from '@/stores/theme'
 import './index.css'
 
+const RecurringPage = lazy(() => import('@/pages/RecurringPage').then((m) => ({ default: m.RecurringPage })))
+const CardsPage = lazy(() => import('@/pages/CardsPage').then((m) => ({ default: m.CardsPage })))
+const GoalsPage = lazy(() => import('@/pages/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const ReportsPage = lazy(() => import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 
 initTheme()
 
+// Registrar Service Worker solo en producción (PWA instalable + caché offline)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
+}
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })
+
+function withSuspense(node: ReactNode) {
+  return (
+    <Suspense fallback={<p className="py-12 text-center text-sm text-muted-foreground">Cargando…</p>}>
+      {node}
+    </Suspense>
+  )
+}
 
 const router = createBrowserRouter([
   {
@@ -41,27 +57,22 @@ const router = createBrowserRouter([
       { path: '/cuentas', element: <AccountsPage /> },
       { path: '/categorias', element: <CategoriesPage /> },
       { path: '/hogar', element: <HouseholdPage /> },
-      { path: '/fijos', element: <RecurringPage /> },
-      { path: '/tarjetas', element: <CardsPage /> },
-      { path: '/metas', element: <GoalsPage /> },
-      {
-        path: '/reportes',
-        element: (
-          <Suspense fallback={<p className="py-12 text-center text-sm text-muted-foreground">Cargando reportes…</p>}>
-            <ReportsPage />
-          </Suspense>
-        ),
-      },
+      { path: '/fijos', element: withSuspense(<RecurringPage />) },
+      { path: '/tarjetas', element: withSuspense(<CardsPage />) },
+      { path: '/metas', element: withSuspense(<GoalsPage />) },
+      { path: '/reportes', element: withSuspense(<ReportsPage />) },
     ],
   },
 ])
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )

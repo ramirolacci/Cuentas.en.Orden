@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
+import { InstallAppCard } from '@/components/pwa/PwaStatus'
 import { useAuth } from '@/lib/auth'
 import { useThemeStore, type ThemePreference } from '@/stores/theme'
 import { cn } from '@/lib/utils'
@@ -102,6 +103,8 @@ export function MorePage() {
         </ul>
       </Card>
 
+      <InstallAppCard />
+
       <Card>
         <p className="mb-3 font-semibold">Apariencia</p>
         <div className="grid grid-cols-3 gap-2">
@@ -122,7 +125,7 @@ export function MorePage() {
         </div>
       </Card>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 5</p>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · v1.0 (PWA)</p>
     </div>
   )
 }
