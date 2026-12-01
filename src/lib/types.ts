@@ -187,6 +187,31 @@ export interface SettlementInput {
   note?: string | null
 }
 
+export interface SavingsGoal {
+  id: string
+  household_id: string
+  name: string
+  target_cents: number
+  current_cents: number
+  currency: Currency
+  target_date: string | null
+  icon: string
+  color: string
+  archived: boolean
+  created_at: string
+}
+
+export interface SavingsGoalInput {
+  id?: string
+  name: string
+  target_cents: number
+  current_cents: number
+  currency: Currency
+  target_date?: string | null
+  icon: string
+  color: string
+}
+
 export interface AccountInput {
   id?: string
   name: string

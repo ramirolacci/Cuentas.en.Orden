@@ -19,6 +19,7 @@ import {
   useHousehold,
   useRecurringRules,
   useSaveTransaction,
+  useSavingsGoals,
   useSettlements,
   useTransactions,
 } from '@/hooks/useHouseholdData'
@@ -31,6 +32,7 @@ import {
 } from '@/lib/finance'
 import { getMonthlyRecurringStatus } from '@/lib/phase2'
 import { calculateBudgetReport, calculateCoupleBalance } from '@/lib/phase3'
+import { calculateGoalProgress } from '@/lib/phase4'
 import { formatMoney } from '@/lib/money'
 import { useUiStore } from '@/stores/ui'
 import { cn } from '@/lib/utils'
@@ -49,6 +51,7 @@ export function HomePage() {
   const { data: recurringRules = [] } = useRecurringRules(household?.id)
   const { data: budgets = [] } = useBudgets(household?.id)
   const { data: settlements = [] } = useSettlements(household?.id)
+  const { data: goals = [] } = useSavingsGoals(household?.id)
   const saveTx = useSaveTransaction(household?.id)
 
   const { openNewTx, openEditTx } = useUiStore()
@@ -281,6 +284,42 @@ export function HomePage() {
                 </span>
               </li>
             ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* Metas de ahorro */}
+      {goals.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Metas de ahorro"
+            action={
+              <Link to="/metas" className="flex items-center text-sm font-semibold text-brand">
+                Ver metas <ChevronRight className="size-4" />
+              </Link>
+            }
+          />
+          <ul className="space-y-3">
+            {goals.slice(0, 3).map((g) => {
+              const p = calculateGoalProgress(g, today)
+              return (
+                <li key={g.id} className="flex items-center gap-3">
+                  <CategoryIcon icon={g.icon} color={g.color} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="truncate text-sm font-semibold">{g.name}</p>
+                      <p className="tabular text-xs font-bold text-muted-foreground">{p.percentage}%</p>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        className="h-full rounded-full transition-all duration-500"
+                        style={{ width: `${p.percentage}%`, backgroundColor: g.color }}
+                      />
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </Card>
       )}

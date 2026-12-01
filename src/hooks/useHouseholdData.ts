@@ -8,6 +8,7 @@ import type {
   BudgetInput,
   CategoryInput,
   RecurringRuleInput,
+  SavingsGoalInput,
   SettlementInput,
   SplitMode,
   TransactionInput,
@@ -21,6 +22,7 @@ export const queryKeys = {
   recurring: (hid: string) => ['recurring', hid] as const,
   budgets: (hid: string) => ['budgets', hid] as const,
   settlements: (hid: string) => ['settlements', hid] as const,
+  goals: (hid: string) => ['goals', hid] as const,
 }
 
 export function useHousehold() {
@@ -86,6 +88,15 @@ export function useSettlements(householdId: string | undefined) {
   })
 }
 
+export function useSavingsGoals(householdId: string | undefined) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.goals(householdId ?? ''),
+    queryFn: () => repo.getSavingsGoals(user!.id, householdId!),
+    enabled: Boolean(user && householdId),
+  })
+}
+
 /** Suscripción en tiempo real a cambios de la pareja en Supabase. */
 export function useHouseholdRealtime(householdId: string | undefined) {
   const qc = useQueryClient()
@@ -125,6 +136,11 @@ export function useHouseholdRealtime(householdId: string | undefined) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'settlements', filter: `household_id=eq.${householdId}` },
         () => qc.invalidateQueries({ queryKey: queryKeys.settlements(householdId) }),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'savings_goals', filter: `household_id=eq.${householdId}` },
+        () => qc.invalidateQueries({ queryKey: queryKeys.goals(householdId) }),
       )
       .subscribe()
 
@@ -242,6 +258,28 @@ export function useDeleteSettlement(householdId: string | undefined) {
     mutationFn: (id: string) => repo.deleteSettlement(user!.id, id),
     onSuccess: () => {
       if (householdId) qc.invalidateQueries({ queryKey: queryKeys.settlements(householdId) })
+    },
+  })
+}
+
+export function useSaveSavingsGoal(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: SavingsGoalInput) => repo.saveSavingsGoal(user!.id, householdId!, input),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.goals(householdId) })
+    },
+  })
+}
+
+export function useArchiveSavingsGoal(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => repo.archiveSavingsGoal(user!.id, id),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.goals(householdId) })
     },
   })
 }

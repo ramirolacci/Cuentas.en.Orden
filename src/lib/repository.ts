@@ -12,6 +12,8 @@ import type {
   HouseholdMember,
   RecurringRule,
   RecurringRuleInput,
+  SavingsGoal,
+  SavingsGoalInput,
   Settlement,
   SettlementInput,
   SplitMode,
@@ -31,6 +33,7 @@ interface LocalStore {
   recurring_rules?: RecurringRule[]
   budgets?: Budget[]
   settlements?: Settlement[]
+  savings_goals?: SavingsGoal[]
 }
 
 function uid() {
@@ -808,5 +811,86 @@ export async function deleteSettlement(userId: string, settlementId: string): Pr
     return
   }
   const { error } = await supabase.from('settlements').delete().eq('id', settlementId)
+  if (error) throw error
+}
+
+// ---------- Metas de ahorro ----------------------------------------------
+
+export async function getSavingsGoals(userId: string, householdId: string): Promise<SavingsGoal[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return (readLocal(userId).savings_goals ?? []).filter((g) => !g.archived)
+  }
+  const { data, error } = await supabase
+    .from('savings_goals')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('archived', false)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((g) => ({
+    ...(g as SavingsGoal),
+    target_cents: Number(g.target_cents),
+    current_cents: Number(g.current_cents),
+  }))
+}
+
+export async function saveSavingsGoal(
+  userId: string,
+  householdId: string,
+  input: SavingsGoalInput,
+): Promise<SavingsGoal> {
+  const payload = {
+    household_id: householdId,
+    name: input.name.trim(),
+    target_cents: input.target_cents,
+    current_cents: Math.max(0, input.current_cents),
+    currency: input.currency,
+    target_date: input.target_date || null,
+    icon: input.icon,
+    color: input.color,
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const list = store.savings_goals ?? []
+    if (input.id) {
+      let updated!: SavingsGoal
+      store.savings_goals = list.map((g) => {
+        if (g.id !== input.id) return g
+        updated = { ...g, ...payload }
+        return updated
+      })
+      writeLocal(store)
+      return updated
+    }
+    const created: SavingsGoal = { id: uid(), ...payload, archived: false, created_at: new Date().toISOString() }
+    store.savings_goals = [created, ...list]
+    writeLocal(store)
+    return created
+  }
+
+  if (input.id) {
+    const { data, error } = await supabase
+      .from('savings_goals')
+      .update(payload)
+      .eq('id', input.id)
+      .select('*')
+      .single()
+    if (error) throw error
+    return { ...(data as SavingsGoal), target_cents: Number(data.target_cents), current_cents: Number(data.current_cents) }
+  }
+  const { data, error } = await supabase.from('savings_goals').insert(payload).select('*').single()
+  if (error) throw error
+  return { ...(data as SavingsGoal), target_cents: Number(data.target_cents), current_cents: Number(data.current_cents) }
+}
+
+export async function archiveSavingsGoal(userId: string, goalId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.savings_goals = (store.savings_goals ?? []).map((g) => (g.id === goalId ? { ...g, archived: true } : g))
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('savings_goals').update({ archived: true }).eq('id', goalId)
   if (error) throw error
 }

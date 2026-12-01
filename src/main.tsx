@@ -14,6 +14,7 @@ import { CategoriesPage } from '@/pages/CategoriesPage'
 import { HouseholdPage } from '@/pages/HouseholdPage'
 import { RecurringPage } from '@/pages/RecurringPage'
 import { CardsPage } from '@/pages/CardsPage'
+import { GoalsPage } from '@/pages/GoalsPage'
 import { initTheme } from '@/stores/theme'
 import './index.css'
 
@@ -40,6 +41,7 @@ const router = createBrowserRouter([
       { path: '/hogar', element: <HouseholdPage /> },
       { path: '/fijos', element: <RecurringPage /> },
       { path: '/tarjetas', element: <CardsPage /> },
+      { path: '/metas', element: <GoalsPage /> },
     ],
   },
 ])
