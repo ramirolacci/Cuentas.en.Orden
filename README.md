@@ -62,10 +62,12 @@ supabase/
 | 6 | PWA offline, notificaciones, pulido | ✅ |
 | 7 | Capacitor → Play Store / App Store | ⏳ |
 
-## Publicar gratis en Vercel / Netlify
+## Publicar gratis en Netlify
 
 1. Subí el repositorio a GitHub.
-2. Importalo en **Vercel** o **Netlify** (detecta Vite automáticamente; ya incluye `vercel.json` y `public/_redirects`).
-3. Cargá las 2 variables de entorno `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
-4. En **Supabase → Authentication → URL Configuration**, poné tu URL pública como **Site URL**.
+2. En **Netlify → Add new site → Import an existing project**, elegí el repo (detecta `netlify.toml` automáticamente: `pnpm run build` → `dist`).
+3. En **Site configuration → Environment variables**, cargá:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+4. En **Supabase → Authentication → URL Configuration**, poné tu URL de Netlify (ej. `https://cuentas-en-orden.netlify.app`) como **Site URL** y agregala a **Redirect URLs**.
 5. ¡Listo! Ambos pueden abrirla desde el celular e instalarla en la pantalla de inicio como app nativa.

@@ -1,0 +1,26 @@
+[build]
+  command = "pnpm run build"
+  publish = "dist"
+
+# Fallback SPA para React Router (evita 404 al recargar /movimientos, /presupuestos, etc.)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# El Service Worker nunca debe quedar cacheado por el CDN para recibir actualizaciones rápido
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
