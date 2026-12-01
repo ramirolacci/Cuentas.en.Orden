@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
+  BarChart3,
   ChevronRight,
   Cloud,
   CloudOff,
@@ -35,6 +36,7 @@ const MENU: MenuItem[] = [
   { icon: Repeat, label: 'Gastos fijos', description: 'Alquiler, servicios, suscripciones', to: '/fijos' },
   { icon: CreditCard, label: 'Tarjetas de crédito', description: 'Cierres, vencimientos y cuotas', to: '/tarjetas' },
   { icon: Target, label: 'Ahorro y dólares', description: 'Cotizaciones ARS/USD y metas', to: '/metas' },
+  { icon: BarChart3, label: 'Reportes e insights', description: 'Gráficos, evolución y exportar CSV', to: '/reportes' },
 ]
 
 const THEMES: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
@@ -120,7 +122,7 @@ export function MorePage() {
         </div>
       </Card>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 4</p>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 5</p>
     </div>
   )
 }

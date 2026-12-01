@@ -262,7 +262,14 @@ export function HomePage() {
       {/* Top categorías del mes */}
       {summary.byCategory.length > 0 && (
         <Card>
-          <CardHeader title="En qué gastaron" />
+          <CardHeader
+            title="En qué gastaron"
+            action={
+              <Link to="/reportes" className="flex items-center text-sm font-semibold text-brand">
+                Ver reportes <ChevronRight className="size-4" />
+              </Link>
+            }
+          />
           <ul className="space-y-3">
             {summary.byCategory.slice(0, 5).map((item) => (
               <li key={item.categoryId ?? 'none'} className="flex items-center gap-3">

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -17,6 +17,8 @@ import { CardsPage } from '@/pages/CardsPage'
 import { GoalsPage } from '@/pages/GoalsPage'
 import { initTheme } from '@/stores/theme'
 import './index.css'
+
+const ReportsPage = lazy(() => import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 
 initTheme()
 
@@ -42,6 +44,14 @@ const router = createBrowserRouter([
       { path: '/fijos', element: <RecurringPage /> },
       { path: '/tarjetas', element: <CardsPage /> },
       { path: '/metas', element: <GoalsPage /> },
+      {
+        path: '/reportes',
+        element: (
+          <Suspense fallback={<p className="py-12 text-center text-sm text-muted-foreground">Cargando reportes…</p>}>
+            <ReportsPage />
+          </Suspense>
+        ),
+      },
     ],
   },
 ])

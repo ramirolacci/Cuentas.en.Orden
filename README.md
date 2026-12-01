@@ -58,6 +58,6 @@ supabase/
 | 2 | Gastos fijos, vencimientos, tarjetas con cuotas | ✅ |
 | 3 | Presupuestos, división en pareja, "quién debe a quién" | ✅ |
 | 4 | ARS/USD con cotizaciones, metas de ahorro | ✅ |
-| 5 | Reportes, insights, exportación | ⏳ |
-| 6 | PWA offline, notificaciones, pulido | |
+| 5 | Reportes, insights, exportación | ✅ |
+| 6 | PWA offline, notificaciones, pulido | ⏳ |
 | 7 | Capacitor → Play Store / App Store | |
