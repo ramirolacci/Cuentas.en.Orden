@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { ArrowLeftRight, Home, Menu, PieChart, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { NewTransactionSheet } from '@/features/transactions/NewTransactionSheet'
+import { useUiStore } from '@/stores/ui'
 
 const NAV = [
   { to: '/', label: 'Inicio', icon: Home, end: true },
@@ -12,7 +12,7 @@ const NAV = [
 ] as const
 
 export function AppShell() {
-  const [newOpen, setNewOpen] = useState(false)
+  const { txSheetOpen, editingTx, openNewTx, closeTxSheet } = useUiStore()
 
   return (
     <div className="min-h-dvh md:flex">
@@ -20,7 +20,7 @@ export function AppShell() {
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface p-4 md:flex">
         <Logo />
         <button
-          onClick={() => setNewOpen(true)}
+          onClick={openNewTx}
           className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-brand-foreground shadow-float transition hover:bg-brand-hover active:scale-[0.98]"
         >
           <Plus className="size-5" /> Nuevo movimiento
@@ -57,7 +57,7 @@ export function AppShell() {
           ))}
           <div className="flex justify-center">
             <button
-              onClick={() => setNewOpen(true)}
+              onClick={openNewTx}
               aria-label="Nuevo movimiento"
               className="-mt-8 grid size-15 place-items-center rounded-full bg-brand text-brand-foreground shadow-float ring-4 ring-background transition active:scale-90"
             >
@@ -70,7 +70,7 @@ export function AppShell() {
         </div>
       </nav>
 
-      <NewTransactionSheet open={newOpen} onClose={() => setNewOpen(false)} />
+      <NewTransactionSheet open={txSheetOpen} editing={editingTx} onClose={closeTxSheet} />
     </div>
   )
 }

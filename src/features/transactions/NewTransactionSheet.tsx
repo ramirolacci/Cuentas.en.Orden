@@ -1,117 +1,362 @@
-import { useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Trash2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { CategoryIcon } from '@/components/CategoryIcon'
-import { DEFAULT_CATEGORIES } from '@/lib/categories'
+import {
+  useAccounts,
+  useCategories,
+  useDeleteTransaction,
+  useHousehold,
+  useSaveTransaction,
+} from '@/hooks/useHouseholdData'
+import { useAuth } from '@/lib/auth'
 import { formatMoney, parseMoneyInput } from '@/lib/money'
+import { todayIso } from '@/lib/finance'
+import { SPLIT_MODE_LABELS, type SplitMode, type Transaction, type TransactionType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-type TxType = 'expense' | 'income' | 'transfer'
-
-const TYPES: { value: TxType; label: string }[] = [
+const TYPES: { value: TransactionType; label: string }[] = [
   { value: 'expense', label: 'Gasto' },
   { value: 'income', label: 'Ingreso' },
   { value: 'transfer', label: 'Transferencia' },
 ]
 
+const SPLIT_OPTIONS: SplitMode[] = ['equal', 'proportional', 'personal']
+
 interface Props {
   open: boolean
+  editing: Transaction | null
   onClose: () => void
 }
 
 /**
- * Carga rápida de movimientos. Objetivo de UX: menos de 5 segundos.
- * Fase 0: interfaz completa; el guardado real se conecta en la Fase 1.
+ * Carga rápida y edición de movimientos (< 5 segundos).
  */
-export function NewTransactionSheet({ open, onClose }: Props) {
-  const [type, setType] = useState<TxType>('expense')
-  const [amount, setAmount] = useState('')
-  const [categoryKey, setCategoryKey] = useState<string | null>(null)
+export function NewTransactionSheet({ open, editing, onClose }: Props) {
+  const { user } = useAuth()
+  const { data: householdData } = useHousehold()
+  const household = householdData?.household
+  const members = householdData?.members ?? []
+  const { data: accounts = [] } = useAccounts(household?.id)
+  const { data: categories = [] } = useCategories(household?.id)
 
+  const saveTx = useSaveTransaction(household?.id)
+  const deleteTx = useDeleteTransaction(household?.id)
+
+  const [type, setType] = useState<TransactionType>('expense')
+  const [amount, setAmount] = useState('')
+  const [categoryId, setCategoryId] = useState<string>('')
+  const [accountId, setAccountId] = useState<string>('')
+  const [toAccountId, setToAccountId] = useState<string>('')
+  const [occurredOn, setOccurredOn] = useState(todayIso())
+  const [paidBy, setPaidBy] = useState<string>(user?.id ?? '')
+  const [splitMode, setSplitMode] = useState<SplitMode>('equal')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    setError(null)
+    setConfirmDelete(false)
+
+    if (editing) {
+      setType(editing.type)
+      const whole = (editing.amount_cents / 100).toFixed(editing.amount_cents % 100 === 0 ? 0 : 2).replace('.', ',')
+      setAmount(whole)
+      setCategoryId(editing.category_id ?? '')
+      setAccountId(editing.account_id)
+      setToAccountId(editing.to_account_id ?? '')
+      setOccurredOn(editing.occurred_on)
+      setPaidBy(editing.paid_by)
+      setSplitMode(editing.split_mode)
+      setNote(editing.note ?? '')
+    } else {
+      setType('expense')
+      setAmount('')
+      setCategoryId('')
+      setAccountId(accounts[0]?.id ?? '')
+      setToAccountId(accounts[1]?.id ?? '')
+      setOccurredOn(todayIso())
+      setPaidBy(user?.id ?? members[0]?.user_id ?? '')
+      setSplitMode(household?.default_split_mode ?? 'equal')
+      setNote('')
+    }
+  }, [open, editing, accounts, members, household?.default_split_mode, user?.id])
+
+  const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0]
+  const currency = selectedAccount?.currency ?? household?.default_currency ?? 'ARS'
   const cents = parseMoneyInput(amount)
-  const categories = DEFAULT_CATEGORIES.filter((c) => c.kind === (type === 'income' ? 'income' : 'expense'))
+  const filteredCategories = categories.filter((c) => c.kind === (type === 'income' ? 'income' : 'expense'))
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+
+    if (!cents || cents <= 0) {
+      setError('Ingresá un monto mayor a cero.')
+      return
+    }
+    if (!accountId) {
+      setError('Elegí una cuenta.')
+      return
+    }
+    if (type === 'transfer') {
+      if (!toAccountId || toAccountId === accountId) {
+        setError('Elegí una cuenta de destino distinta a la de origen.')
+        return
+      }
+    } else if (!categoryId) {
+      setError('Elegí una categoría.')
+      return
+    }
+
+    try {
+      await saveTx.mutateAsync({
+        id: editing?.id,
+        type,
+        amount_cents: cents,
+        currency,
+        occurred_on: occurredOn,
+        account_id: accountId,
+        to_account_id: type === 'transfer' ? toAccountId : null,
+        category_id: type === 'transfer' ? null : categoryId,
+        note,
+        paid_by: paidBy || user!.id,
+        split_mode: type === 'expense' ? splitMode : 'equal',
+      })
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos guardar el movimiento.')
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!editing) return
+    if (!confirmDelete) {
+      setConfirmDelete(true)
+      return
+    }
+    try {
+      await deleteTx.mutateAsync(editing.id)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos eliminar el movimiento.')
+    }
+  }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Nuevo movimiento">
-      {/* Tipo */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
-        {TYPES.map((t) => (
-          <button
-            key={t.value}
-            onClick={() => {
-              setType(t.value)
-              setCategoryKey(null)
-            }}
-            className={cn(
-              'h-9 rounded-lg text-sm font-semibold transition-all',
-              type === t.value ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Monto */}
-      <div className="py-6 text-center">
-        <label htmlFor="amount" className="text-sm font-medium text-muted-foreground">
-          Monto
-        </label>
-        <div className="mt-1 flex items-center justify-center gap-1">
-          <span className="text-3xl font-bold text-muted-foreground">$</span>
-          <input
-            id="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className={cn(
-              'tabular w-full max-w-[240px] bg-transparent text-center text-5xl font-extrabold tracking-tight outline-none placeholder:text-border',
-              type === 'income' && 'text-income',
-            )}
-          />
+    <Sheet open={open} onClose={onClose} title={editing ? 'Editar movimiento' : 'Nuevo movimiento'}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
+          {TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => {
+                setType(t.value)
+                setCategoryId('')
+              }}
+              className={cn(
+                'h-9 rounded-lg text-sm font-semibold transition-all',
+                type === t.value ? 'bg-surface text-foreground shadow-sm' : 'text-muted-foreground',
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        {cents !== null && cents > 0 && (
-          <p className="mt-1 text-sm text-muted-foreground tabular">{formatMoney(cents, 'ARS')}</p>
-        )}
-      </div>
 
-      {/* Categoría */}
-      {type !== 'transfer' ? (
-        <>
-          <p className="mb-2 text-sm font-semibold">Categoría</p>
-          <div className="grid grid-cols-4 gap-2">
-            {categories.map((c) => (
-              <button
-                key={c.key}
-                onClick={() => setCategoryKey(c.key)}
-                className={cn(
-                  'flex flex-col items-center gap-1.5 rounded-2xl border-2 p-2 transition-all active:scale-95',
-                  categoryKey === c.key ? 'border-brand bg-brand-soft/50' : 'border-transparent hover:bg-surface-muted',
-                )}
-              >
-                <CategoryIcon icon={c.icon} color={c.color} size="sm" />
-                <span className="line-clamp-2 text-center text-[11px] font-medium leading-tight">{c.name}</span>
-              </button>
-            ))}
+        <div className="py-3 text-center">
+          <label htmlFor="tx-amount" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Monto ({currency})
+          </label>
+          <div className="mt-1 flex items-center justify-center gap-1">
+            <span className="text-3xl font-bold text-muted-foreground">{currency === 'USD' ? 'US$' : '$'}</span>
+            <input
+              id="tx-amount"
+              inputMode="decimal"
+              autoComplete="off"
+              autoFocus={!editing}
+              placeholder="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className={cn(
+                'tabular w-full max-w-[240px] bg-transparent text-center text-5xl font-extrabold tracking-tight outline-none placeholder:text-border',
+                type === 'income' && 'text-income',
+              )}
+            />
           </div>
-        </>
-      ) : (
-        <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted-foreground">
-          Las transferencias entre cuentas (ej. del banco a Mercado Pago) se habilitan junto con las cuentas en la Fase 1.
-        </p>
-      )}
+          {cents !== null && cents > 0 && (
+            <p className="mt-1 text-xs text-muted-foreground tabular">{formatMoney(cents, currency)}</p>
+          )}
+        </div>
 
-      <div className="mt-5">
-        <Input label="Nota (opcional)" placeholder="Ej: compra semanal" />
-      </div>
+        {type !== 'transfer' && (
+          <div>
+            <p className="mb-2 text-sm font-semibold">Categoría</p>
+            <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto pr-1">
+              {filteredCategories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategoryId(c.id)}
+                  className={cn(
+                    'flex flex-col items-center gap-1.5 rounded-2xl border-2 p-2 transition-all active:scale-95',
+                    categoryId === c.id ? 'border-brand bg-brand-soft/50' : 'border-transparent hover:bg-surface-muted',
+                  )}
+                >
+                  <CategoryIcon icon={c.icon} color={c.color} size="sm" />
+                  <span className="line-clamp-2 text-center text-[11px] font-medium leading-tight">{c.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <Button block size="lg" className="mt-6" disabled={!cents || cents <= 0} onClick={onClose}>
-        Guardar
-      </Button>
-      <p className="mt-3 text-center text-xs text-muted-foreground">Vista previa · el guardado se activa en la Fase 1</p>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label htmlFor="tx-account" className="text-sm font-semibold">
+              {type === 'transfer' ? 'Desde cuenta' : 'Cuenta'}
+            </label>
+            <select
+              id="tx-account"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {type === 'transfer' ? (
+            <div className="space-y-1.5">
+              <label htmlFor="tx-to-account" className="text-sm font-semibold">
+                Hacia cuenta
+              </label>
+              <select
+                id="tx-to-account"
+                value={toAccountId}
+                onChange={(e) => setToAccountId(e.target.value)}
+                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+              >
+                <option value="">Elegir…</option>
+                {accounts
+                  .filter((a) => a.id !== accountId)
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label htmlFor="tx-date" className="text-sm font-semibold">
+                Fecha
+              </label>
+              <input
+                id="tx-date"
+                type="date"
+                value={occurredOn}
+                onChange={(e) => setOccurredOn(e.target.value)}
+                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+              />
+            </div>
+          )}
+        </div>
+
+        {type === 'transfer' && (
+          <div className="space-y-1.5">
+            <label htmlFor="tx-date-tr" className="text-sm font-semibold">
+              Fecha
+            </label>
+            <input
+              id="tx-date-tr"
+              type="date"
+              value={occurredOn}
+              onChange={(e) => setOccurredOn(e.target.value)}
+              className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+            />
+          </div>
+        )}
+
+        {members.length > 0 && type !== 'transfer' && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label htmlFor="tx-paidby" className="text-sm font-semibold">
+                {type === 'income' ? 'Quién recibió' : 'Quién pagó'}
+              </label>
+              <select
+                id="tx-paidby"
+                value={paidBy}
+                onChange={(e) => setPaidBy(e.target.value)}
+                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+              >
+                {members.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {m.profile.display_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {type === 'expense' && (
+              <div className="space-y-1.5">
+                <label htmlFor="tx-split" className="text-sm font-semibold">
+                  División
+                </label>
+                <select
+                  id="tx-split"
+                  value={splitMode}
+                  onChange={(e) => setSplitMode(e.target.value as SplitMode)}
+                  className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
+                >
+                  {SPLIT_OPTIONS.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {SPLIT_MODE_LABELS[mode]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+
+        <Input
+          label="Nota (opcional)"
+          placeholder="Ej: Coto, alquiler, cena…"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+
+        {error && <p className="rounded-xl bg-expense/10 px-3 py-2 text-xs font-medium text-expense">{error}</p>}
+
+        <div className="flex gap-2 pt-1">
+          {editing && (
+            <Button
+              type="button"
+              variant={confirmDelete ? 'danger' : 'outline'}
+              size="lg"
+              onClick={handleDelete}
+              disabled={deleteTx.isPending}
+              className="shrink-0"
+            >
+              <Trash2 className="size-5" />
+              {confirmDelete ? 'Confirmar' : ''}
+            </Button>
+          )}
+          <Button type="submit" block size="lg" disabled={saveTx.isPending || !cents || cents <= 0}>
+            {saveTx.isPending ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar'}
+          </Button>
+        </div>
+      </form>
     </Sheet>
   )
 }

@@ -1,0 +1,531 @@
+import { DEFAULT_CATEGORIES } from './categories'
+import { isSupabaseConfigured, supabase } from './supabase'
+import type {
+  Account,
+  AccountInput,
+  Category,
+  CategoryInput,
+  Household,
+  HouseholdInvite,
+  HouseholdMember,
+  SplitMode,
+  Transaction,
+  TransactionInput,
+} from './types'
+
+const STORAGE_KEY = 'cuentas_en_orden_local_v1'
+
+interface LocalStore {
+  household: Household | null
+  members: HouseholdMember[]
+  invites: HouseholdInvite[]
+  accounts: Account[]
+  categories: Category[]
+  transactions: Transaction[]
+}
+
+function uid() {
+  return crypto.randomUUID()
+}
+
+function createInitialLocalStore(userId: string, name = 'Nuestro hogar'): LocalStore {
+  const hid = uid()
+  const now = new Date().toISOString()
+
+  const household: Household = {
+    id: hid,
+    name,
+    default_currency: 'ARS',
+    default_split_mode: 'equal',
+    created_by: userId,
+    created_at: now,
+  }
+
+  const members: HouseholdMember[] = [
+    {
+      household_id: hid,
+      user_id: userId,
+      role: 'owner',
+      monthly_income_cents: 0,
+      joined_at: now,
+      profile: { id: userId, display_name: 'Vos', avatar_color: '#0f766e' },
+    },
+    {
+      household_id: hid,
+      user_id: 'local-partner-2',
+      role: 'member',
+      monthly_income_cents: 0,
+      joined_at: now,
+      profile: { id: 'local-partner-2', display_name: 'Pareja', avatar_color: '#ea580c' },
+    },
+  ]
+
+  const accounts: Account[] = [
+    {
+      id: uid(),
+      household_id: hid,
+      name: 'Efectivo',
+      type: 'cash',
+      currency: 'ARS',
+      owner_id: null,
+      initial_balance_cents: 0,
+      color: '#0f766e',
+      icon: 'wallet',
+      closing_day: null,
+      due_day: null,
+      archived: false,
+      sort_order: 1,
+    },
+    {
+      id: uid(),
+      household_id: hid,
+      name: 'Banco / Mercado Pago',
+      type: 'wallet',
+      currency: 'ARS',
+      owner_id: null,
+      initial_balance_cents: 0,
+      color: '#2563eb',
+      icon: 'dollar',
+      closing_day: null,
+      due_day: null,
+      archived: false,
+      sort_order: 2,
+    },
+  ]
+
+  const categories: Category[] = DEFAULT_CATEGORIES.map((c, idx) => ({
+    id: uid(),
+    household_id: hid,
+    parent_id: null,
+    name: c.name,
+    kind: c.kind,
+    icon: c.icon,
+    color: c.color,
+    budget_group: c.group ?? null,
+    archived: false,
+    sort_order: idx + 1,
+  }))
+
+  return { household, members, invites: [], accounts, categories, transactions: [] }
+}
+
+function readLocal(userId: string): LocalStore {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) return JSON.parse(raw) as LocalStore
+  } catch {
+    // Si falla el parseo, regeneramos
+  }
+  const initial = createInitialLocalStore(userId)
+  writeLocal(initial)
+  return initial
+}
+
+function writeLocal(store: LocalStore) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+}
+
+// =========================================================================
+// API unificada (Supabase si está configurado, localStorage si no)
+// =========================================================================
+
+export async function getActiveHousehold(userId: string): Promise<{
+  household: Household
+  members: HouseholdMember[]
+} | null> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    if (!store.household) return null
+    return { household: store.household, members: store.members }
+  }
+
+  const { data: membership, error: mErr } = await supabase
+    .from('household_members')
+    .select('household_id')
+    .eq('user_id', userId)
+    .limit(1)
+    .maybeSingle()
+
+  if (mErr) throw mErr
+  if (!membership) return null
+
+  const hid = membership.household_id as string
+
+  const [{ data: household, error: hErr }, { data: membersRaw, error: memErr }] = await Promise.all([
+    supabase.from('households').select('*').eq('id', hid).single(),
+    supabase
+      .from('household_members')
+      .select('household_id, user_id, role, monthly_income_cents, joined_at')
+      .eq('household_id', hid),
+  ])
+
+  if (hErr) throw hErr
+  if (memErr) throw memErr
+
+  const userIds = (membersRaw ?? []).map((m) => m.user_id as string)
+  const { data: profiles, error: pErr } = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_color')
+    .in('id', userIds)
+  if (pErr) throw pErr
+
+  const profileMap = new Map((profiles ?? []).map((p) => [p.id as string, p]))
+  const members: HouseholdMember[] = (membersRaw ?? []).map((m) => {
+    const p = profileMap.get(m.user_id as string)
+    return {
+      household_id: m.household_id as string,
+      user_id: m.user_id as string,
+      role: m.role as HouseholdMember['role'],
+      monthly_income_cents: Number(m.monthly_income_cents ?? 0),
+      joined_at: m.joined_at as string,
+      profile: {
+        id: m.user_id as string,
+        display_name: (p?.display_name as string) || 'Integrante',
+        avatar_color: (p?.avatar_color as string) || '#0f766e',
+      },
+    }
+  })
+
+  return { household: household as Household, members }
+}
+
+export async function createHousehold(userId: string, name: string): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = createInitialLocalStore(userId, name.trim() || 'Nuestro hogar')
+    writeLocal(store)
+    return store.household!.id
+  }
+  const { data, error } = await supabase.rpc('create_household', { p_name: name.trim() || 'Nuestro hogar' })
+  if (error) throw error
+  return data as string
+}
+
+export async function joinHousehold(code: string): Promise<string> {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Para unirte al hogar de tu pareja necesitás conectar Supabase primero.')
+  }
+  const { data, error } = await supabase.rpc('join_household', { p_code: code.trim().toUpperCase() })
+  if (error) throw new Error(error.message)
+  return data as string
+}
+
+export async function updateHousehold(
+  userId: string,
+  householdId: string,
+  patch: { name?: string; default_split_mode?: SplitMode },
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    if (store.household && store.household.id === householdId) {
+      store.household = { ...store.household, ...patch }
+      writeLocal(store)
+    }
+    return
+  }
+  const { error } = await supabase.from('households').update(patch).eq('id', householdId)
+  if (error) throw error
+}
+
+export async function updateMemberName(userId: string, targetUserId: string, displayName: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.members = store.members.map((m) =>
+      m.user_id === targetUserId ? { ...m, profile: { ...m.profile, display_name: displayName.trim() } } : m,
+    )
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', targetUserId)
+  if (error) throw error
+}
+
+export async function createInvite(userId: string, householdId: string): Promise<HouseholdInvite> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const code = Math.random().toString(36).slice(2, 10).toUpperCase()
+    const invite: HouseholdInvite = {
+      code,
+      household_id: householdId,
+      created_by: userId,
+      expires_at: new Date(Date.now() + 7 * 86400_000).toISOString(),
+      used_by: null,
+      used_at: null,
+    }
+    store.invites = [invite, ...store.invites]
+    writeLocal(store)
+    return invite
+  }
+
+  const { data, error } = await supabase
+    .from('household_invites')
+    .insert({ household_id: householdId, created_by: userId })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as HouseholdInvite
+}
+
+// ---------- Cuentas ------------------------------------------------------
+
+export async function getAccounts(userId: string, householdId: string): Promise<Account[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return readLocal(userId).accounts.filter((a) => !a.archived)
+  }
+  const { data, error } = await supabase
+    .from('accounts')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('archived', false)
+    .order('sort_order')
+    .order('created_at')
+  if (error) throw error
+  return (data ?? []).map((a) => ({
+    ...(a as Account),
+    initial_balance_cents: Number(a.initial_balance_cents ?? 0),
+  }))
+}
+
+export async function saveAccount(userId: string, householdId: string, input: AccountInput): Promise<Account> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    if (input.id) {
+      let updated!: Account
+      store.accounts = store.accounts.map((a) => {
+        if (a.id !== input.id) return a
+        updated = {
+          ...a,
+          ...input,
+          owner_id: input.owner_id ?? null,
+          closing_day: input.closing_day ?? null,
+          due_day: input.due_day ?? null,
+        }
+        return updated
+      })
+      writeLocal(store)
+      return updated
+    }
+    const created: Account = {
+      id: uid(),
+      household_id: householdId,
+      name: input.name.trim(),
+      type: input.type,
+      currency: input.currency,
+      owner_id: input.owner_id ?? null,
+      initial_balance_cents: input.initial_balance_cents,
+      color: input.color,
+      icon: input.icon,
+      closing_day: input.closing_day ?? null,
+      due_day: input.due_day ?? null,
+      archived: false,
+      sort_order: store.accounts.length + 1,
+    }
+    store.accounts.push(created)
+    writeLocal(store)
+    return created
+  }
+
+  const payload = {
+    household_id: householdId,
+    name: input.name.trim(),
+    type: input.type,
+    currency: input.currency,
+    owner_id: input.owner_id ?? null,
+    initial_balance_cents: input.initial_balance_cents,
+    color: input.color,
+    icon: input.icon,
+    closing_day: input.closing_day ?? null,
+    due_day: input.due_day ?? null,
+  }
+
+  if (input.id) {
+    const { data, error } = await supabase.from('accounts').update(payload).eq('id', input.id).select('*').single()
+    if (error) throw error
+    return { ...(data as Account), initial_balance_cents: Number(data.initial_balance_cents ?? 0) }
+  }
+  const { data, error } = await supabase.from('accounts').insert(payload).select('*').single()
+  if (error) throw error
+  return { ...(data as Account), initial_balance_cents: Number(data.initial_balance_cents ?? 0) }
+}
+
+export async function archiveAccount(userId: string, accountId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.accounts = store.accounts.map((a) => (a.id === accountId ? { ...a, archived: true } : a))
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('accounts').update({ archived: true }).eq('id', accountId)
+  if (error) throw error
+}
+
+// ---------- Categorías ---------------------------------------------------
+
+export async function getCategories(userId: string, householdId: string): Promise<Category[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return readLocal(userId).categories.filter((c) => !c.archived)
+  }
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('archived', false)
+    .order('sort_order')
+    .order('name')
+  if (error) throw error
+  return (data ?? []) as Category[]
+}
+
+export async function saveCategory(userId: string, householdId: string, input: CategoryInput): Promise<Category> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    if (input.id) {
+      let updated!: Category
+      store.categories = store.categories.map((c) => {
+        if (c.id !== input.id) return c
+        updated = { ...c, ...input, name: input.name.trim(), budget_group: input.budget_group ?? null }
+        return updated
+      })
+      writeLocal(store)
+      return updated
+    }
+    const created: Category = {
+      id: uid(),
+      household_id: householdId,
+      parent_id: null,
+      name: input.name.trim(),
+      kind: input.kind,
+      icon: input.icon,
+      color: input.color,
+      budget_group: input.budget_group ?? null,
+      archived: false,
+      sort_order: store.categories.length + 1,
+    }
+    store.categories.push(created)
+    writeLocal(store)
+    return created
+  }
+
+  const payload = {
+    household_id: householdId,
+    name: input.name.trim(),
+    kind: input.kind,
+    icon: input.icon,
+    color: input.color,
+    budget_group: input.budget_group ?? null,
+  }
+  if (input.id) {
+    const { data, error } = await supabase.from('categories').update(payload).eq('id', input.id).select('*').single()
+    if (error) throw error
+    return data as Category
+  }
+  const { data, error } = await supabase.from('categories').insert(payload).select('*').single()
+  if (error) throw error
+  return data as Category
+}
+
+export async function archiveCategory(userId: string, categoryId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.categories = store.categories.map((c) => (c.id === categoryId ? { ...c, archived: true } : c))
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('categories').update({ archived: true }).eq('id', categoryId)
+  if (error) throw error
+}
+
+// ---------- Movimientos --------------------------------------------------
+
+export async function getTransactions(userId: string, householdId: string): Promise<Transaction[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return readLocal(userId).transactions
+  }
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .eq('household_id', householdId)
+    .order('occurred_on', { ascending: false })
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((t) => ({
+    ...(t as Transaction),
+    amount_cents: Number(t.amount_cents),
+    to_amount_cents: t.to_amount_cents != null ? Number(t.to_amount_cents) : null,
+  }))
+}
+
+export async function saveTransaction(
+  userId: string,
+  householdId: string,
+  input: TransactionInput,
+): Promise<Transaction> {
+  const isTransfer = input.type === 'transfer'
+  const cleanPayload = {
+    household_id: householdId,
+    type: input.type,
+    amount_cents: input.amount_cents,
+    currency: input.currency,
+    occurred_on: input.occurred_on,
+    account_id: input.account_id,
+    to_account_id: isTransfer ? (input.to_account_id ?? null) : null,
+    to_amount_cents: isTransfer ? (input.to_amount_cents ?? null) : null,
+    category_id: isTransfer ? null : (input.category_id ?? null),
+    note: input.note?.trim() ? input.note.trim() : null,
+    paid_by: input.paid_by,
+    split_mode: input.split_mode,
+    split_custom: input.split_custom ?? null,
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    if (input.id) {
+      let updated!: Transaction
+      store.transactions = store.transactions.map((t) => {
+        if (t.id !== input.id) return t
+        updated = { ...t, ...cleanPayload }
+        return updated
+      })
+      writeLocal(store)
+      return updated
+    }
+    const created: Transaction = {
+      id: uid(),
+      ...cleanPayload,
+      created_by: userId,
+      created_at: new Date().toISOString(),
+    }
+    store.transactions = [created, ...store.transactions]
+    writeLocal(store)
+    return created
+  }
+
+  if (input.id) {
+    const { data, error } = await supabase
+      .from('transactions')
+      .update(cleanPayload)
+      .eq('id', input.id)
+      .select('*')
+      .single()
+    if (error) throw error
+    return { ...(data as Transaction), amount_cents: Number(data.amount_cents) }
+  }
+
+  const { data, error } = await supabase
+    .from('transactions')
+    .insert({ ...cleanPayload, created_by: userId })
+    .select('*')
+    .single()
+  if (error) throw error
+  return { ...(data as Transaction), amount_cents: Number(data.amount_cents) }
+}
+
+export async function deleteTransaction(userId: string, transactionId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.transactions = store.transactions.filter((t) => t.id !== transactionId)
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('transactions').delete().eq('id', transactionId)
+  if (error) throw error
+}

@@ -1,13 +1,37 @@
-import { ChevronRight, CreditCard, Landmark, Monitor, Moon, Repeat, Sun, Tags, Target, Users, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  CreditCard,
+  Landmark,
+  Monitor,
+  Moon,
+  Repeat,
+  Sun,
+  Tags,
+  Target,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
+import { useAuth } from '@/lib/auth'
 import { useThemeStore, type ThemePreference } from '@/stores/theme'
 import { cn } from '@/lib/utils'
 
-const MENU: { icon: LucideIcon; label: string; description: string; phase: number }[] = [
-  { icon: Users, label: 'Hogar y pareja', description: 'Invitar, división de gastos', phase: 1 },
-  { icon: Landmark, label: 'Cuentas', description: 'Banco, efectivo, billeteras', phase: 1 },
-  { icon: Tags, label: 'Categorías', description: 'Personalizar íconos y colores', phase: 1 },
+interface MenuItem {
+  icon: LucideIcon
+  label: string
+  description: string
+  to?: string
+  phase?: number
+}
+
+const MENU: MenuItem[] = [
+  { icon: Users, label: 'Hogar y pareja', description: 'Integrantes, invitación y división', to: '/hogar' },
+  { icon: Landmark, label: 'Cuentas', description: 'Banco, efectivo, billeteras', to: '/cuentas' },
+  { icon: Tags, label: 'Categorías', description: 'Personalizar íconos y colores', to: '/categorias' },
   { icon: Repeat, label: 'Gastos fijos', description: 'Alquiler, servicios, suscripciones', phase: 2 },
   { icon: CreditCard, label: 'Tarjetas de crédito', description: 'Cierres, vencimientos y cuotas', phase: 2 },
   { icon: Target, label: 'Metas de ahorro', description: 'Vacaciones, fondo de emergencia', phase: 4 },
@@ -20,17 +44,26 @@ const THEMES: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
 ]
 
 export function MorePage() {
+  const { isLocalMode } = useAuth()
   const { theme, setTheme } = useThemeStore()
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <PageHeader title="Más" />
+      <PageHeader
+        title="Más"
+        action={
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted-foreground">
+            {isLocalMode ? <CloudOff className="size-3.5" /> : <Cloud className="size-3.5 text-brand" />}
+            {isLocalMode ? 'Modo local' : 'En la nube'}
+          </span>
+        }
+      />
 
       <Card className="p-2">
         <ul>
-          {MENU.map(({ icon: Icon, label, description, phase }) => (
-            <li key={label}>
-              <button className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors hover:bg-surface-muted">
+          {MENU.map(({ icon: Icon, label, description, to, phase }) => {
+            const inner = (
+              <>
                 <div className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
                   <Icon className="size-5" />
                 </div>
@@ -38,13 +71,32 @@ export function MorePage() {
                   <p className="font-semibold">{label}</p>
                   <p className="truncate text-xs text-muted-foreground">{description}</p>
                 </div>
-                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                  Fase {phase}
-                </span>
+                {phase && (
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                    Fase {phase}
+                  </span>
+                )}
                 <ChevronRight className="size-4 text-muted-foreground" />
-              </button>
-            </li>
-          ))}
+              </>
+            )
+
+            return (
+              <li key={label}>
+                {to ? (
+                  <Link
+                    to={to}
+                    className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition-colors hover:bg-surface-muted"
+                  >
+                    {inner}
+                  </Link>
+                ) : (
+                  <div className="flex w-full items-center gap-3 rounded-xl p-3 text-left opacity-60">
+                    {inner}
+                  </div>
+                )}
+              </li>
+            )
+          })}
         </ul>
       </Card>
 
@@ -68,7 +120,7 @@ export function MorePage() {
         </div>
       </Card>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · v0.1.0</p>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 1 (MVP)</p>
     </div>
   )
 }
