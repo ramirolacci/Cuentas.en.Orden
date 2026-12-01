@@ -7,15 +7,20 @@ import { CategoryIcon } from '@/components/CategoryIcon'
 import {
   useAccounts,
   useCategories,
+  useDeleteInstallmentGroup,
   useDeleteTransaction,
   useHousehold,
   useSaveTransaction,
+  useSaveTransactionsBatch,
 } from '@/hooks/useHouseholdData'
 import { useAuth } from '@/lib/auth'
 import { formatMoney, parseMoneyInput } from '@/lib/money'
 import { todayIso } from '@/lib/finance'
+import { buildInstallmentPlan } from '@/lib/phase2'
 import { SPLIT_MODE_LABELS, type SplitMode, type Transaction, type TransactionType } from '@/lib/types'
 import { cn } from '@/lib/utils'
+
+const INSTALLMENT_PRESETS = [1, 3, 6, 9, 12, 18] as const
 
 const TYPES: { value: TransactionType; label: string }[] = [
   { value: 'expense', label: 'Gasto' },
@@ -43,7 +48,9 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
   const { data: categories = [] } = useCategories(household?.id)
 
   const saveTx = useSaveTransaction(household?.id)
+  const saveBatch = useSaveTransactionsBatch(household?.id)
   const deleteTx = useDeleteTransaction(household?.id)
+  const deleteGroup = useDeleteInstallmentGroup(household?.id)
 
   const [type, setType] = useState<TransactionType>('expense')
   const [amount, setAmount] = useState('')
@@ -53,6 +60,7 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
   const [occurredOn, setOccurredOn] = useState(todayIso())
   const [paidBy, setPaidBy] = useState<string>(user?.id ?? '')
   const [splitMode, setSplitMode] = useState<SplitMode>('equal')
+  const [installments, setInstallments] = useState<number>(1)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -82,11 +90,13 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
       setOccurredOn(todayIso())
       setPaidBy(user?.id ?? members[0]?.user_id ?? '')
       setSplitMode(household?.default_split_mode ?? 'equal')
+      setInstallments(1)
       setNote('')
     }
   }, [open, editing, accounts, members, household?.default_split_mode, user?.id])
 
   const selectedAccount = accounts.find((a) => a.id === accountId) ?? accounts[0]
+  const isCreditCardExpense = !editing && type === 'expense' && selectedAccount?.type === 'credit_card'
   const currency = selectedAccount?.currency ?? household?.default_currency ?? 'ARS'
   const cents = parseMoneyInput(amount)
   const filteredCategories = categories.filter((c) => c.kind === (type === 'income' ? 'income' : 'expense'))
@@ -114,22 +124,58 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
     }
 
     try {
-      await saveTx.mutateAsync({
-        id: editing?.id,
-        type,
-        amount_cents: cents,
-        currency,
-        occurred_on: occurredOn,
-        account_id: accountId,
-        to_account_id: type === 'transfer' ? toAccountId : null,
-        category_id: type === 'transfer' ? null : categoryId,
-        note,
-        paid_by: paidBy || user!.id,
-        split_mode: type === 'expense' ? splitMode : 'equal',
-      })
+      if (isCreditCardExpense && installments > 1) {
+        const groupId = crypto.randomUUID()
+        const plan = buildInstallmentPlan(cents, installments, occurredOn)
+        await saveBatch.mutateAsync(
+          plan.map((p) => ({
+            type: 'expense',
+            amount_cents: p.amountCents,
+            currency,
+            occurred_on: p.occurredOn,
+            account_id: accountId,
+            category_id: categoryId,
+            note,
+            paid_by: paidBy || user!.id,
+            split_mode: splitMode,
+            installment_group_id: groupId,
+            installment_number: p.number,
+            installment_total: p.total,
+          })),
+        )
+      } else {
+        await saveTx.mutateAsync({
+          id: editing?.id,
+          type,
+          amount_cents: cents,
+          currency,
+          occurred_on: occurredOn,
+          account_id: accountId,
+          to_account_id: type === 'transfer' ? toAccountId : null,
+          category_id: type === 'transfer' ? null : categoryId,
+          note,
+          paid_by: paidBy || user!.id,
+          split_mode: type === 'expense' ? splitMode : 'equal',
+          recurring_rule_id: editing?.recurring_rule_id ?? null,
+          recurring_period: editing?.recurring_period ?? null,
+          installment_group_id: editing?.installment_group_id ?? null,
+          installment_number: editing?.installment_number ?? null,
+          installment_total: editing?.installment_total ?? null,
+        })
+      }
       onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos guardar el movimiento.')
+    }
+  }
+
+  const handleDeleteGroup = async () => {
+    if (!editing?.installment_group_id) return
+    try {
+      await deleteGroup.mutateAsync(editing.installment_group_id)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos eliminar las cuotas.')
     }
   }
 
@@ -329,6 +375,52 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
           </div>
         )}
 
+        {isCreditCardExpense && (
+          <div className="rounded-2xl border border-brand/30 bg-brand-soft/30 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold">Cuotas</p>
+              {cents !== null && cents > 0 && installments > 1 && (
+                <p className="tabular text-xs font-bold text-brand">
+                  {installments} × {formatMoney(Math.round(cents / installments), currency, { compact: true })}
+                </p>
+              )}
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {INSTALLMENT_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setInstallments(n)}
+                  className={cn(
+                    'h-9 rounded-xl text-xs font-bold transition',
+                    installments === n
+                      ? 'bg-brand text-brand-foreground shadow-xs'
+                      : 'bg-surface text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {n === 1 ? '1 pago' : `${n}c`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {editing?.installment_group_id && editing.installment_number && editing.installment_total && (
+          <div className="flex items-center justify-between rounded-xl bg-brand-soft/40 px-3 py-2 text-xs">
+            <span className="font-semibold text-brand">
+              Cuota {editing.installment_number} de {editing.installment_total}
+            </span>
+            <button
+              type="button"
+              onClick={handleDeleteGroup}
+              disabled={deleteGroup.isPending}
+              className="font-semibold text-expense hover:underline"
+            >
+              Eliminar todas las cuotas
+            </button>
+          </div>
+        )}
+
         <Input
           label="Nota (opcional)"
           placeholder="Ej: Coto, alquiler, cena…"
@@ -352,8 +444,14 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
               {confirmDelete ? 'Confirmar' : ''}
             </Button>
           )}
-          <Button type="submit" block size="lg" disabled={saveTx.isPending || !cents || cents <= 0}>
-            {saveTx.isPending ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar'}
+          <Button type="submit" block size="lg" disabled={saveTx.isPending || saveBatch.isPending || !cents || cents <= 0}>
+            {saveTx.isPending || saveBatch.isPending
+              ? 'Guardando…'
+              : editing
+                ? 'Guardar cambios'
+                : isCreditCardExpense && installments > 1
+                  ? `Guardar en ${installments} cuotas`
+                  : 'Guardar'}
           </Button>
         </div>
       </form>

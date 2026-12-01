@@ -85,6 +85,11 @@ export interface Transaction {
   paid_by: string
   split_mode: SplitMode
   split_custom: Record<string, number> | null
+  recurring_rule_id?: string | null
+  recurring_period?: string | null
+  installment_group_id?: string | null
+  installment_number?: number | null
+  installment_total?: number | null
   created_by: string
   created_at: string
 }
@@ -103,6 +108,42 @@ export interface TransactionInput {
   paid_by: string
   split_mode: SplitMode
   split_custom?: Record<string, number> | null
+  recurring_rule_id?: string | null
+  recurring_period?: string | null
+  installment_group_id?: string | null
+  installment_number?: number | null
+  installment_total?: number | null
+}
+
+export interface RecurringRule {
+  id: string
+  household_id: string
+  name: string
+  type: 'expense' | 'income'
+  amount_cents: number
+  currency: Currency
+  account_id: string
+  category_id: string | null
+  day_of_month: number
+  paid_by: string
+  split_mode: SplitMode
+  note: string | null
+  active: boolean
+  created_at: string
+}
+
+export interface RecurringRuleInput {
+  id?: string
+  name: string
+  type: 'expense' | 'income'
+  amount_cents: number
+  currency: Currency
+  account_id: string
+  category_id?: string | null
+  day_of_month: number
+  paid_by: string
+  split_mode: SplitMode
+  note?: string | null
 }
 
 export interface AccountInput {

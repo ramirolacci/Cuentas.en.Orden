@@ -2,18 +2,34 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ChevronRight, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { CalendarClock, ChevronRight, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { Amount } from '@/components/ui/Amount'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
-import { useAccounts, useCategories, useHousehold, useTransactions } from '@/hooks/useHouseholdData'
-import { calculateAccountBalance, calculateMonthlySummary, filterTransactions, toMonthKey } from '@/lib/finance'
+import {
+  useAccounts,
+  useCategories,
+  useHousehold,
+  useRecurringRules,
+  useSaveTransaction,
+  useTransactions,
+} from '@/hooks/useHouseholdData'
+import {
+  calculateAccountBalance,
+  calculateMonthlySummary,
+  filterTransactions,
+  todayIso,
+  toMonthKey,
+} from '@/lib/finance'
+import { getMonthlyRecurringStatus } from '@/lib/phase2'
 import { formatMoney } from '@/lib/money'
 import { useUiStore } from '@/stores/ui'
+import { cn } from '@/lib/utils'
 
 export function HomePage() {
   const [monthDate, setMonthDate] = useState(() => new Date())
@@ -26,13 +42,24 @@ export function HomePage() {
   const { data: accounts = [] } = useAccounts(household?.id)
   const { data: categories = [] } = useCategories(household?.id)
   const { data: transactions = [] } = useTransactions(household?.id)
+  const { data: recurringRules = [] } = useRecurringRules(household?.id)
+  const saveTx = useSaveTransaction(household?.id)
 
   const { openNewTx, openEditTx } = useUiStore()
+  const today = todayIso()
 
   const currency = household?.default_currency ?? 'ARS'
   const summary = useMemo(
     () => calculateMonthlySummary(transactions, categories, monthKey, currency),
     [transactions, categories, monthKey, currency],
+  )
+
+  const pendingBills = useMemo(
+    () =>
+      getMonthlyRecurringStatus(recurringRules, transactions, monthKey, today)
+        .items.filter((i) => i.status !== 'paid')
+        .slice(0, 4),
+    [recurringRules, transactions, monthKey, today],
   )
 
   const recent = useMemo(
@@ -97,6 +124,76 @@ export function HomePage() {
               )
             })}
           </div>
+        </Card>
+      )}
+
+      {/* Próximos vencimientos (gastos fijos pendientes del mes) */}
+      {pendingBills.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Próximos vencimientos"
+            action={
+              <Link to="/fijos" className="flex items-center text-sm font-semibold text-brand">
+                Ver fijos <ChevronRight className="size-4" />
+              </Link>
+            }
+          />
+          <ul className="divide-y divide-border">
+            {pendingBills.map((item) => {
+              const cat = item.rule.category_id ? catMap.get(item.rule.category_id) : undefined
+              const dueText =
+                item.daysUntilDue < 0
+                  ? `Vencido hace ${Math.abs(item.daysUntilDue)} d`
+                  : item.daysUntilDue === 0
+                    ? 'Vence hoy'
+                    : item.daysUntilDue === 1
+                      ? 'Vence mañana'
+                      : `Vence en ${item.daysUntilDue} días`
+              return (
+                <li key={item.rule.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <CategoryIcon icon={cat?.icon ?? 'receipt'} color={cat?.color ?? '#0f766e'} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{item.rule.name}</p>
+                    <p
+                      className={cn(
+                        'flex items-center gap-1 text-xs font-medium',
+                        item.status === 'overdue'
+                          ? 'text-expense'
+                          : item.status === 'due_soon'
+                            ? 'text-warning'
+                            : 'text-muted-foreground',
+                      )}
+                    >
+                      <CalendarClock className="size-3.5" /> {dueText}
+                    </p>
+                  </div>
+                  <Amount cents={item.rule.amount_cents} currency={item.rule.currency} />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={saveTx.isPending}
+                    onClick={() =>
+                      saveTx.mutate({
+                        type: item.rule.type,
+                        amount_cents: item.rule.amount_cents,
+                        currency: item.rule.currency,
+                        occurred_on: today,
+                        account_id: item.rule.account_id,
+                        category_id: item.rule.category_id,
+                        note: item.rule.name,
+                        paid_by: item.rule.paid_by,
+                        split_mode: item.rule.split_mode,
+                        recurring_rule_id: item.rule.id,
+                        recurring_period: monthKey,
+                      })
+                    }
+                  >
+                    Pagar
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
         </Card>
       )}
 

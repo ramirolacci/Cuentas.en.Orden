@@ -8,6 +8,8 @@ import type {
   Household,
   HouseholdInvite,
   HouseholdMember,
+  RecurringRule,
+  RecurringRuleInput,
   SplitMode,
   Transaction,
   TransactionInput,
@@ -22,6 +24,7 @@ interface LocalStore {
   accounts: Account[]
   categories: Category[]
   transactions: Transaction[]
+  recurring_rules?: RecurringRule[]
 }
 
 function uid() {
@@ -474,6 +477,11 @@ export async function saveTransaction(
     paid_by: input.paid_by,
     split_mode: input.split_mode,
     split_custom: input.split_custom ?? null,
+    recurring_rule_id: input.recurring_rule_id ?? null,
+    recurring_period: input.recurring_period ?? null,
+    installment_group_id: input.installment_group_id ?? null,
+    installment_number: input.installment_number ?? null,
+    installment_total: input.installment_total ?? null,
   }
 
   if (!isSupabaseConfigured || !supabase) {
@@ -527,5 +535,138 @@ export async function deleteTransaction(userId: string, transactionId: string): 
     return
   }
   const { error } = await supabase.from('transactions').delete().eq('id', transactionId)
+  if (error) throw error
+}
+
+export async function saveTransactionsBatch(
+  userId: string,
+  householdId: string,
+  inputs: TransactionInput[],
+): Promise<Transaction[]> {
+  const rows = inputs.map((input) => ({
+    household_id: householdId,
+    type: input.type,
+    amount_cents: input.amount_cents,
+    currency: input.currency,
+    occurred_on: input.occurred_on,
+    account_id: input.account_id,
+    to_account_id: null,
+    to_amount_cents: null,
+    category_id: input.category_id ?? null,
+    note: input.note?.trim() ? input.note.trim() : null,
+    paid_by: input.paid_by,
+    split_mode: input.split_mode,
+    split_custom: input.split_custom ?? null,
+    recurring_rule_id: input.recurring_rule_id ?? null,
+    recurring_period: input.recurring_period ?? null,
+    installment_group_id: input.installment_group_id ?? null,
+    installment_number: input.installment_number ?? null,
+    installment_total: input.installment_total ?? null,
+    created_by: userId,
+  }))
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const now = new Date().toISOString()
+    const created: Transaction[] = rows.map((r) => ({ id: uid(), ...r, created_at: now }))
+    store.transactions = [...created, ...store.transactions]
+    writeLocal(store)
+    return created
+  }
+
+  const { data, error } = await supabase.from('transactions').insert(rows).select('*')
+  if (error) throw error
+  return (data ?? []).map((t) => ({ ...(t as Transaction), amount_cents: Number(t.amount_cents) }))
+}
+
+export async function deleteInstallmentGroup(userId: string, groupId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.transactions = store.transactions.filter((t) => t.installment_group_id !== groupId)
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('transactions').delete().eq('installment_group_id', groupId)
+  if (error) throw error
+}
+
+// ---------- Gastos fijos / recurrentes -----------------------------------
+
+export async function getRecurringRules(userId: string, householdId: string): Promise<RecurringRule[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return (readLocal(userId).recurring_rules ?? []).filter((r) => r.active)
+  }
+  const { data, error } = await supabase
+    .from('recurring_rules')
+    .select('*')
+    .eq('household_id', householdId)
+    .eq('active', true)
+    .order('day_of_month')
+    .order('name')
+  if (error) throw error
+  return (data ?? []).map((r) => ({ ...(r as RecurringRule), amount_cents: Number(r.amount_cents) }))
+}
+
+export async function saveRecurringRule(
+  userId: string,
+  householdId: string,
+  input: RecurringRuleInput,
+): Promise<RecurringRule> {
+  const payload = {
+    household_id: householdId,
+    name: input.name.trim(),
+    type: input.type,
+    amount_cents: input.amount_cents,
+    currency: input.currency,
+    account_id: input.account_id,
+    category_id: input.category_id ?? null,
+    day_of_month: input.day_of_month,
+    paid_by: input.paid_by,
+    split_mode: input.split_mode,
+    note: input.note?.trim() ? input.note.trim() : null,
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const rules = store.recurring_rules ?? []
+    if (input.id) {
+      let updated!: RecurringRule
+      store.recurring_rules = rules.map((r) => {
+        if (r.id !== input.id) return r
+        updated = { ...r, ...payload }
+        return updated
+      })
+      writeLocal(store)
+      return updated
+    }
+    const created: RecurringRule = { id: uid(), ...payload, active: true, created_at: new Date().toISOString() }
+    store.recurring_rules = [...rules, created]
+    writeLocal(store)
+    return created
+  }
+
+  if (input.id) {
+    const { data, error } = await supabase
+      .from('recurring_rules')
+      .update(payload)
+      .eq('id', input.id)
+      .select('*')
+      .single()
+    if (error) throw error
+    return { ...(data as RecurringRule), amount_cents: Number(data.amount_cents) }
+  }
+  const { data, error } = await supabase.from('recurring_rules').insert(payload).select('*').single()
+  if (error) throw error
+  return { ...(data as RecurringRule), amount_cents: Number(data.amount_cents) }
+}
+
+export async function archiveRecurringRule(userId: string, ruleId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.recurring_rules = (store.recurring_rules ?? []).map((r) => (r.id === ruleId ? { ...r, active: false } : r))
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('recurring_rules').update({ active: false }).eq('id', ruleId)
   if (error) throw error
 }

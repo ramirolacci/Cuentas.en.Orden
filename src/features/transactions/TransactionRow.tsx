@@ -35,7 +35,19 @@ export function TransactionRow({ tx, category, account, toAccount, member, onCli
       )}
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{title}</p>
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-[15px] font-semibold">{title}</p>
+          {tx.installment_number && tx.installment_total && (
+            <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+              {tx.installment_number}/{tx.installment_total}
+            </span>
+          )}
+          {tx.recurring_rule_id && (
+            <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+              Fijo
+            </span>
+          )}
+        </div>
         <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
       </div>
 

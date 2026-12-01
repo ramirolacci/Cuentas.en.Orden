@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/lib/auth'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import * as repo from '@/lib/repository'
-import type { AccountInput, CategoryInput, SplitMode, TransactionInput } from '@/lib/types'
+import type { AccountInput, CategoryInput, RecurringRuleInput, SplitMode, TransactionInput } from '@/lib/types'
 
 export const queryKeys = {
   household: (userId: string) => ['household', userId] as const,
   accounts: (hid: string) => ['accounts', hid] as const,
   categories: (hid: string) => ['categories', hid] as const,
   transactions: (hid: string) => ['transactions', hid] as const,
+  recurring: (hid: string) => ['recurring', hid] as const,
 }
 
 export function useHousehold() {
@@ -48,6 +49,15 @@ export function useTransactions(householdId: string | undefined) {
   })
 }
 
+export function useRecurringRules(householdId: string | undefined) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.recurring(householdId ?? ''),
+    queryFn: () => repo.getRecurringRules(user!.id, householdId!),
+    enabled: Boolean(user && householdId),
+  })
+}
+
 /** Suscripción en tiempo real a cambios de la pareja en Supabase. */
 export function useHouseholdRealtime(householdId: string | undefined) {
   const qc = useQueryClient()
@@ -72,6 +82,11 @@ export function useHouseholdRealtime(householdId: string | undefined) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'categories', filter: `household_id=eq.${householdId}` },
         () => qc.invalidateQueries({ queryKey: queryKeys.categories(householdId) }),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'recurring_rules', filter: `household_id=eq.${householdId}` },
+        () => qc.invalidateQueries({ queryKey: queryKeys.recurring(householdId) }),
       )
       .subscribe()
 
@@ -101,6 +116,50 @@ export function useDeleteTransaction(householdId: string | undefined) {
     mutationFn: (id: string) => repo.deleteTransaction(user!.id, id),
     onSuccess: () => {
       if (householdId) qc.invalidateQueries({ queryKey: queryKeys.transactions(householdId) })
+    },
+  })
+}
+
+export function useSaveTransactionsBatch(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (inputs: TransactionInput[]) => repo.saveTransactionsBatch(user!.id, householdId!, inputs),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.transactions(householdId) })
+    },
+  })
+}
+
+export function useDeleteInstallmentGroup(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (groupId: string) => repo.deleteInstallmentGroup(user!.id, groupId),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.transactions(householdId) })
+    },
+  })
+}
+
+export function useSaveRecurringRule(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RecurringRuleInput) => repo.saveRecurringRule(user!.id, householdId!, input),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.recurring(householdId) })
+    },
+  })
+}
+
+export function useArchiveRecurringRule(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => repo.archiveRecurringRule(user!.id, id),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.recurring(householdId) })
     },
   })
 }

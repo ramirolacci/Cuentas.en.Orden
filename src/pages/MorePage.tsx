@@ -32,8 +32,8 @@ const MENU: MenuItem[] = [
   { icon: Users, label: 'Hogar y pareja', description: 'Integrantes, invitación y división', to: '/hogar' },
   { icon: Landmark, label: 'Cuentas', description: 'Banco, efectivo, billeteras', to: '/cuentas' },
   { icon: Tags, label: 'Categorías', description: 'Personalizar íconos y colores', to: '/categorias' },
-  { icon: Repeat, label: 'Gastos fijos', description: 'Alquiler, servicios, suscripciones', phase: 2 },
-  { icon: CreditCard, label: 'Tarjetas de crédito', description: 'Cierres, vencimientos y cuotas', phase: 2 },
+  { icon: Repeat, label: 'Gastos fijos', description: 'Alquiler, servicios, suscripciones', to: '/fijos' },
+  { icon: CreditCard, label: 'Tarjetas de crédito', description: 'Cierres, vencimientos y cuotas', to: '/tarjetas' },
   { icon: Target, label: 'Metas de ahorro', description: 'Vacaciones, fondo de emergencia', phase: 4 },
 ]
 
@@ -120,7 +120,7 @@ export function MorePage() {
         </div>
       </Card>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 1 (MVP)</p>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 2</p>
     </div>
   )
 }

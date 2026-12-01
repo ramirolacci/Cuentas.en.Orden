@@ -55,8 +55,8 @@ supabase/
 |---|---|---|
 | 0 | Fundamentos: proyecto, design system, layout, esquema de datos | ✅ |
 | 1 | MVP: login, hogar + invitación, cuentas, categorías, movimientos, dashboard real | ✅ |
-| 2 | Gastos fijos, vencimientos, tarjetas con cuotas | ⏳ |
-| 3 | Presupuestos, división en pareja, "quién debe a quién" | |
+| 2 | Gastos fijos, vencimientos, tarjetas con cuotas | ✅ |
+| 3 | Presupuestos, división en pareja, "quién debe a quién" | ⏳ |
 | 4 | ARS/USD con cotizaciones, metas de ahorro | |
 | 5 | Reportes, insights, exportación | |
 | 6 | PWA offline, notificaciones, pulido | |

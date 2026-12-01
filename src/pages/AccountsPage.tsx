@@ -32,6 +32,8 @@ export function AccountsPage() {
   const [currency, setCurrency] = useState<Currency>('ARS')
   const [initialBalance, setInitialBalance] = useState('0')
   const [ownerId, setOwnerId] = useState<string>('')
+  const [closingDay, setClosingDay] = useState('25')
+  const [dueDay, setDueDay] = useState('5')
   const [color, setColor] = useState(COLORS[0]!)
   const [error, setError] = useState<string | null>(null)
 
@@ -58,6 +60,8 @@ export function AccountsPage() {
     setCurrency('ARS')
     setInitialBalance('0')
     setOwnerId('')
+    setClosingDay('25')
+    setDueDay('5')
     setColor(COLORS[0]!)
     setError(null)
     setSheetOpen(true)
@@ -70,6 +74,8 @@ export function AccountsPage() {
     setCurrency(acc.currency)
     setInitialBalance((acc.initial_balance_cents / 100).toString().replace('.', ','))
     setOwnerId(acc.owner_id ?? '')
+    setClosingDay(String(acc.closing_day ?? 25))
+    setDueDay(String(acc.due_day ?? 5))
     setColor(acc.color)
     setError(null)
     setSheetOpen(true)
@@ -87,6 +93,8 @@ export function AccountsPage() {
       setError('Saldo inicial inválido.')
       return
     }
+    const parsedClosing = type === 'credit_card' ? Math.min(31, Math.max(1, Number(closingDay) || 25)) : null
+    const parsedDue = type === 'credit_card' ? Math.min(31, Math.max(1, Number(dueDay) || 5)) : null
     try {
       await saveAccount.mutateAsync({
         id: editing?.id,
@@ -95,6 +103,8 @@ export function AccountsPage() {
         currency,
         owner_id: ownerId || null,
         initial_balance_cents: initialCents,
+        closing_day: parsedClosing,
+        due_day: parsedDue,
         color,
         icon: 'wallet',
       })
@@ -222,6 +232,27 @@ export function AccountsPage() {
               </select>
             </div>
           </div>
+
+          {type === 'credit_card' && (
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-brand/30 bg-brand-soft/30 p-3">
+              <Input
+                label="Día de cierre"
+                type="number"
+                min={1}
+                max={31}
+                value={closingDay}
+                onChange={(e) => setClosingDay(e.target.value)}
+              />
+              <Input
+                label="Día de vencimiento"
+                type="number"
+                min={1}
+                max={31}
+                value={dueDay}
+                onChange={(e) => setDueDay(e.target.value)}
+              />
+            </div>
+          )}
 
           <Input
             label="Saldo inicial"
