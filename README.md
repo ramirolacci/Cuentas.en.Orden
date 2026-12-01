@@ -14,10 +14,10 @@ App para que una pareja administre sus finanzas mensuales juntos: gastos, ingres
 ## Empezar
 
 ```bash
-npm install
-npm run dev        # http://localhost:5173
-npm test           # tests
-npm run build      # build de producción
+pnpm install
+pnpm run dev        # http://localhost:5173
+pnpm test           # tests
+pnpm run build      # build de producción
 ```
 
 ## Configurar Supabase (necesario desde la Fase 1)
