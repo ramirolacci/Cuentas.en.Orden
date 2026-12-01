@@ -13,7 +13,9 @@ import { MorePage } from '@/pages/MorePage'
 import { AccountsPage } from '@/pages/AccountsPage'
 import { CategoriesPage } from '@/pages/CategoriesPage'
 import { HouseholdPage } from '@/pages/HouseholdPage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 import { initTheme } from '@/stores/theme'
+import { initNativeBridge } from '@/lib/native'
 import './index.css'
 
 const RecurringPage = lazy(() => import('@/pages/RecurringPage').then((m) => ({ default: m.RecurringPage })))
@@ -22,6 +24,7 @@ const GoalsPage = lazy(() => import('@/pages/GoalsPage').then((m) => ({ default:
 const ReportsPage = lazy(() => import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 
 initTheme()
+void initNativeBridge()
 
 // Registrar Service Worker solo en producción (PWA instalable + caché offline)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -43,6 +46,7 @@ function withSuspense(node: ReactNode) {
 }
 
 const router = createBrowserRouter([
+  { path: '/privacidad', element: <PrivacyPage /> },
   {
     element: (
       <AppGate>

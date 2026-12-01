@@ -60,7 +60,7 @@ supabase/
 | 4 | ARS/USD con cotizaciones, metas de ahorro | ✅ |
 | 5 | Reportes, insights, exportación | ✅ |
 | 6 | PWA offline, notificaciones, pulido | ✅ |
-| 7 | Capacitor → Play Store / App Store | ⏳ |
+| 7 | Capacitor → Play Store / App Store | ✅ |
 
 ## Publicar gratis en Netlify
 

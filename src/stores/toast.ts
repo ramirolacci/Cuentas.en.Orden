@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { hapticSuccess } from '@/lib/native'
 
 export type ToastTone = 'success' | 'error' | 'info'
 
@@ -27,7 +28,10 @@ export const useToastStore = create<ToastState>((set) => ({
 }))
 
 export const toast = {
-  success: (msg: string) => useToastStore.getState().push(msg, 'success'),
+  success: (msg: string) => {
+    void hapticSuccess()
+    useToastStore.getState().push(msg, 'success')
+  },
   error: (msg: string) => useToastStore.getState().push(msg, 'error'),
   info: (msg: string) => useToastStore.getState().push(msg, 'info'),
 }
