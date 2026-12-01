@@ -8,12 +8,13 @@ import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/lib/auth'
 import { useHousehold, useHouseholdMutations } from '@/hooks/useHouseholdData'
 import { getInitials } from '@/lib/finance'
+import { formatMoney, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type SplitMode } from '@/lib/types'
 
 export function HouseholdPage() {
   const { user, isLocalMode, signOut } = useAuth()
   const { data } = useHousehold()
-  const { update, updateMemberName, createInvite } = useHouseholdMutations()
+  const { update, updateMemberName, updateMemberIncome, createInvite } = useHouseholdMutations()
 
   const household = data?.household
   const members = data?.members ?? []
@@ -25,6 +26,7 @@ export function HouseholdPage() {
   const [copied, setCopied] = useState(false)
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null)
   const [memberNameDraft, setMemberNameDraft] = useState('')
+  const [memberIncomeDraft, setMemberIncomeDraft] = useState('')
 
   if (!household) return null
 
@@ -48,9 +50,18 @@ export function HouseholdPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleSaveMemberName = async (targetUserId: string) => {
-    if (!memberNameDraft.trim()) return
-    await updateMemberName.mutateAsync({ targetUserId, displayName: memberNameDraft })
+  const handleSaveMember = async (targetUserId: string) => {
+    if (memberNameDraft.trim()) {
+      await updateMemberName.mutateAsync({ targetUserId, displayName: memberNameDraft })
+    }
+    const incomeCents = parseMoneyInput(memberIncomeDraft || '0')
+    if (incomeCents !== null && incomeCents >= 0) {
+      await updateMemberIncome.mutateAsync({
+        householdId: household.id,
+        targetUserId,
+        monthlyIncomeCents: incomeCents,
+      })
+    }
     setEditingMemberId(null)
   }
 
@@ -124,21 +135,36 @@ export function HouseholdPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
-                    <div className="flex gap-2">
+                    <div className="space-y-2">
                       <input
                         value={memberNameDraft}
                         onChange={(e) => setMemberNameDraft(e.target.value)}
-                        className="h-9 flex-1 rounded-lg border border-border bg-background px-2.5 text-sm"
+                        placeholder="Nombre"
+                        className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
                         autoFocus
                       />
-                      <Button size="sm" onClick={() => handleSaveMemberName(m.user_id)}>
-                        OK
-                      </Button>
+                      <div className="flex gap-2">
+                        <input
+                          value={memberIncomeDraft}
+                          onChange={(e) => setMemberIncomeDraft(e.target.value)}
+                          inputMode="decimal"
+                          placeholder="Ingreso mensual ref. (para proporcional)"
+                          className="h-9 flex-1 rounded-lg border border-border bg-background px-2.5 text-sm"
+                        />
+                        <Button size="sm" onClick={() => handleSaveMember(m.user_id)}>
+                          OK
+                        </Button>
+                      </div>
                     </div>
                   ) : (
                     <>
                       <p className="truncate font-semibold">{m.profile.display_name}</p>
-                      <p className="text-xs text-muted-foreground">{m.role === 'owner' ? 'Administrador' : 'Integrante'}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {m.role === 'owner' ? 'Administrador' : 'Integrante'}
+                        {m.monthly_income_cents > 0 && (
+                          <> · Ingreso ref.: <span className="tabular font-semibold">{formatMoney(m.monthly_income_cents, household.default_currency, { compact: true })}</span></>
+                        )}
+                      </p>
                     </>
                   )}
                 </div>
@@ -149,9 +175,10 @@ export function HouseholdPage() {
                     onClick={() => {
                       setEditingMemberId(m.user_id)
                       setMemberNameDraft(m.profile.display_name)
+                      setMemberIncomeDraft(m.monthly_income_cents > 0 ? String(m.monthly_income_cents / 100) : '')
                     }}
                   >
-                    Renombrar
+                    Editar
                   </Button>
                 )}
               </li>

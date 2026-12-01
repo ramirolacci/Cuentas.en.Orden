@@ -146,6 +146,47 @@ export interface RecurringRuleInput {
   note?: string | null
 }
 
+export interface Budget {
+  id: string
+  household_id: string
+  category_id: string
+  amount_cents: number
+  currency: Currency
+  created_at: string
+}
+
+export interface BudgetInput {
+  id?: string
+  category_id: string
+  amount_cents: number
+  currency: Currency
+}
+
+export interface Settlement {
+  id: string
+  household_id: string
+  from_user_id: string
+  to_user_id: string
+  amount_cents: number
+  currency: Currency
+  /** Mes al que corresponde la compensación ("YYYY-MM") */
+  period: string
+  settled_on: string
+  note: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface SettlementInput {
+  from_user_id: string
+  to_user_id: string
+  amount_cents: number
+  currency: Currency
+  period: string
+  settled_on: string
+  note?: string | null
+}
+
 export interface AccountInput {
   id?: string
   name: string

@@ -120,7 +120,7 @@ export function MorePage() {
         </div>
       </Card>
 
-      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 2</p>
+      <p className="pt-2 text-center text-xs text-muted-foreground">Cuentas en Orden · Fase 3</p>
     </div>
   )
 }

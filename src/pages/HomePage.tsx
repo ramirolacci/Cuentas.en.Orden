@@ -2,21 +2,24 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarClock, ChevronRight, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { CalendarClock, ChevronRight, Handshake, Plus, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { Progress } from '@/components/ui/Progress'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { Amount } from '@/components/ui/Amount'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import {
   useAccounts,
+  useBudgets,
   useCategories,
   useHousehold,
   useRecurringRules,
   useSaveTransaction,
+  useSettlements,
   useTransactions,
 } from '@/hooks/useHouseholdData'
 import {
@@ -27,6 +30,7 @@ import {
   toMonthKey,
 } from '@/lib/finance'
 import { getMonthlyRecurringStatus } from '@/lib/phase2'
+import { calculateBudgetReport, calculateCoupleBalance } from '@/lib/phase3'
 import { formatMoney } from '@/lib/money'
 import { useUiStore } from '@/stores/ui'
 import { cn } from '@/lib/utils'
@@ -43,6 +47,8 @@ export function HomePage() {
   const { data: categories = [] } = useCategories(household?.id)
   const { data: transactions = [] } = useTransactions(household?.id)
   const { data: recurringRules = [] } = useRecurringRules(household?.id)
+  const { data: budgets = [] } = useBudgets(household?.id)
+  const { data: settlements = [] } = useSettlements(household?.id)
   const saveTx = useSaveTransaction(household?.id)
 
   const { openNewTx, openEditTx } = useUiStore()
@@ -52,6 +58,16 @@ export function HomePage() {
   const summary = useMemo(
     () => calculateMonthlySummary(transactions, categories, monthKey, currency),
     [transactions, categories, monthKey, currency],
+  )
+
+  const budgetReport = useMemo(
+    () => calculateBudgetReport(budgets, transactions, categories, monthKey, currency),
+    [budgets, transactions, categories, monthKey, currency],
+  )
+
+  const coupleReport = useMemo(
+    () => calculateCoupleBalance(members, transactions, settlements, monthKey, currency),
+    [members, transactions, settlements, monthKey, currency],
   )
 
   const pendingBills = useMemo(
@@ -92,6 +108,49 @@ export function HomePage() {
           <Stat icon={<TrendingDown className="size-4" />} label="Gastos" cents={summary.expenseCents} currency={currency} />
         </div>
       </div>
+
+      {/* Presupuesto global del mes */}
+      {budgetReport.items.length > 0 && (
+        <Link to="/presupuestos" className="block">
+          <Card className="transition hover:border-brand/50">
+            <div className="mb-2 flex items-baseline justify-between">
+              <p className="text-sm font-bold">Presupuesto del mes</p>
+              <p className="tabular text-sm font-semibold text-muted-foreground">
+                {budgetReport.totalPercentage}% usado
+              </p>
+            </div>
+            <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto del mes" />
+            <p className="tabular mt-2 text-xs text-muted-foreground">
+              {budgetReport.totalSpentCents <= budgetReport.totalLimitCents
+                ? `Quedan ${formatMoney(budgetReport.totalLimitCents - budgetReport.totalSpentCents, currency, { compact: true })} de ${formatMoney(budgetReport.totalLimitCents, currency, { compact: true })}`
+                : `Excedido por ${formatMoney(budgetReport.totalSpentCents - budgetReport.totalLimitCents, currency, { compact: true })}`}
+            </p>
+          </Card>
+        </Link>
+      )}
+
+      {/* Balance en pareja pendiente */}
+      {coupleReport.transfers.length > 0 && (() => {
+        const tr = coupleReport.transfers[0]!
+        const from = memMap.get(tr.fromUserId)?.profile.display_name ?? 'Integrante'
+        const to = memMap.get(tr.toUserId)?.profile.display_name ?? 'Integrante'
+        return (
+          <Link to="/presupuestos?tab=pareja" className="block">
+            <Card className="flex items-center gap-3 border-brand/30 bg-brand-soft/30 transition hover:border-brand">
+              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">
+                <Handshake className="size-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-muted-foreground">Cuentas en pareja</p>
+                <p className="truncate text-sm font-bold">
+                  {from} le debe <span className="tabular text-brand">{formatMoney(tr.amountCents, currency, { compact: true })}</span> a {to}
+                </p>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-brand" />
+            </Card>
+          </Link>
+        )
+      })()}
 
       {/* Cuentas con saldo real */}
       {accounts.length > 0 && (
@@ -286,14 +345,6 @@ function Stat({
         {icon} {label}
       </p>
       <p className="tabular mt-0.5 text-lg font-bold">{formatMoney(cents, currency, { compact: true })}</p>
-    </div>
-  )
-}
-
-export function PreviewBanner() {
-  return (
-    <div className="rounded-2xl border border-dashed border-brand/40 bg-brand-soft/40 px-4 py-3 text-xs text-foreground">
-      <strong>Próximamente (Fase 3):</strong> los presupuestos por categoría se activan en la Fase 3.
     </div>
   )
 }

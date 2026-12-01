@@ -3,6 +3,8 @@ import { isSupabaseConfigured, supabase } from './supabase'
 import type {
   Account,
   AccountInput,
+  Budget,
+  BudgetInput,
   Category,
   CategoryInput,
   Household,
@@ -10,6 +12,8 @@ import type {
   HouseholdMember,
   RecurringRule,
   RecurringRuleInput,
+  Settlement,
+  SettlementInput,
   SplitMode,
   Transaction,
   TransactionInput,
@@ -25,6 +29,8 @@ interface LocalStore {
   categories: Category[]
   transactions: Transaction[]
   recurring_rules?: RecurringRule[]
+  budgets?: Budget[]
+  settlements?: Settlement[]
 }
 
 function uid() {
@@ -239,6 +245,28 @@ export async function updateMemberName(userId: string, targetUserId: string, dis
     return
   }
   const { error } = await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', targetUserId)
+  if (error) throw error
+}
+
+export async function updateMemberIncome(
+  userId: string,
+  householdId: string,
+  targetUserId: string,
+  monthlyIncomeCents: number,
+): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.members = store.members.map((m) =>
+      m.user_id === targetUserId ? { ...m, monthly_income_cents: monthlyIncomeCents } : m,
+    )
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase
+    .from('household_members')
+    .update({ monthly_income_cents: monthlyIncomeCents })
+    .eq('household_id', householdId)
+    .eq('user_id', targetUserId)
   if (error) throw error
 }
 
@@ -668,5 +696,117 @@ export async function archiveRecurringRule(userId: string, ruleId: string): Prom
     return
   }
   const { error } = await supabase.from('recurring_rules').update({ active: false }).eq('id', ruleId)
+  if (error) throw error
+}
+
+// ---------- Presupuestos -------------------------------------------------
+
+export async function getBudgets(userId: string, householdId: string): Promise<Budget[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return readLocal(userId).budgets ?? []
+  }
+  const { data, error } = await supabase.from('budgets').select('*').eq('household_id', householdId)
+  if (error) throw error
+  return (data ?? []).map((b) => ({ ...(b as Budget), amount_cents: Number(b.amount_cents) }))
+}
+
+export async function saveBudget(userId: string, householdId: string, input: BudgetInput): Promise<Budget> {
+  const payload = {
+    household_id: householdId,
+    category_id: input.category_id,
+    amount_cents: input.amount_cents,
+    currency: input.currency,
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const list = store.budgets ?? []
+    const existing = list.find((b) => b.id === input.id || (b.category_id === input.category_id && b.currency === input.currency))
+    if (existing) {
+      const updated: Budget = { ...existing, amount_cents: input.amount_cents }
+      store.budgets = list.map((b) => (b.id === existing.id ? updated : b))
+      writeLocal(store)
+      return updated
+    }
+    const created: Budget = { id: uid(), ...payload, created_at: new Date().toISOString() }
+    store.budgets = [...list, created]
+    writeLocal(store)
+    return created
+  }
+
+  const { data, error } = await supabase
+    .from('budgets')
+    .upsert(payload, { onConflict: 'household_id,category_id,currency' })
+    .select('*')
+    .single()
+  if (error) throw error
+  return { ...(data as Budget), amount_cents: Number(data.amount_cents) }
+}
+
+export async function deleteBudget(userId: string, budgetId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.budgets = (store.budgets ?? []).filter((b) => b.id !== budgetId)
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('budgets').delete().eq('id', budgetId)
+  if (error) throw error
+}
+
+// ---------- Compensaciones ("Saldar") ------------------------------------
+
+export async function getSettlements(userId: string, householdId: string): Promise<Settlement[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return readLocal(userId).settlements ?? []
+  }
+  const { data, error } = await supabase
+    .from('settlements')
+    .select('*')
+    .eq('household_id', householdId)
+    .order('settled_on', { ascending: false })
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((s) => ({ ...(s as Settlement), amount_cents: Number(s.amount_cents) }))
+}
+
+export async function createSettlement(
+  userId: string,
+  householdId: string,
+  input: SettlementInput,
+): Promise<Settlement> {
+  const payload = {
+    household_id: householdId,
+    from_user_id: input.from_user_id,
+    to_user_id: input.to_user_id,
+    amount_cents: input.amount_cents,
+    currency: input.currency,
+    period: input.period,
+    settled_on: input.settled_on,
+    note: input.note?.trim() ? input.note.trim() : null,
+    created_by: userId,
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    const created: Settlement = { id: uid(), ...payload, created_at: new Date().toISOString() }
+    store.settlements = [created, ...(store.settlements ?? [])]
+    writeLocal(store)
+    return created
+  }
+
+  const { data, error } = await supabase.from('settlements').insert(payload).select('*').single()
+  if (error) throw error
+  return { ...(data as Settlement), amount_cents: Number(data.amount_cents) }
+}
+
+export async function deleteSettlement(userId: string, settlementId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.settlements = (store.settlements ?? []).filter((s) => s.id !== settlementId)
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('settlements').delete().eq('id', settlementId)
   if (error) throw error
 }

@@ -3,7 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/lib/auth'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import * as repo from '@/lib/repository'
-import type { AccountInput, CategoryInput, RecurringRuleInput, SplitMode, TransactionInput } from '@/lib/types'
+import type {
+  AccountInput,
+  BudgetInput,
+  CategoryInput,
+  RecurringRuleInput,
+  SettlementInput,
+  SplitMode,
+  TransactionInput,
+} from '@/lib/types'
 
 export const queryKeys = {
   household: (userId: string) => ['household', userId] as const,
@@ -11,6 +19,8 @@ export const queryKeys = {
   categories: (hid: string) => ['categories', hid] as const,
   transactions: (hid: string) => ['transactions', hid] as const,
   recurring: (hid: string) => ['recurring', hid] as const,
+  budgets: (hid: string) => ['budgets', hid] as const,
+  settlements: (hid: string) => ['settlements', hid] as const,
 }
 
 export function useHousehold() {
@@ -58,6 +68,24 @@ export function useRecurringRules(householdId: string | undefined) {
   })
 }
 
+export function useBudgets(householdId: string | undefined) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.budgets(householdId ?? ''),
+    queryFn: () => repo.getBudgets(user!.id, householdId!),
+    enabled: Boolean(user && householdId),
+  })
+}
+
+export function useSettlements(householdId: string | undefined) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: queryKeys.settlements(householdId ?? ''),
+    queryFn: () => repo.getSettlements(user!.id, householdId!),
+    enabled: Boolean(user && householdId),
+  })
+}
+
 /** Suscripción en tiempo real a cambios de la pareja en Supabase. */
 export function useHouseholdRealtime(householdId: string | undefined) {
   const qc = useQueryClient()
@@ -87,6 +115,16 @@ export function useHouseholdRealtime(householdId: string | undefined) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'recurring_rules', filter: `household_id=eq.${householdId}` },
         () => qc.invalidateQueries({ queryKey: queryKeys.recurring(householdId) }),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'budgets', filter: `household_id=eq.${householdId}` },
+        () => qc.invalidateQueries({ queryKey: queryKeys.budgets(householdId) }),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'settlements', filter: `household_id=eq.${householdId}` },
+        () => qc.invalidateQueries({ queryKey: queryKeys.settlements(householdId) }),
       )
       .subscribe()
 
@@ -164,6 +202,50 @@ export function useArchiveRecurringRule(householdId: string | undefined) {
   })
 }
 
+export function useSaveBudget(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: BudgetInput) => repo.saveBudget(user!.id, householdId!, input),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.budgets(householdId) })
+    },
+  })
+}
+
+export function useDeleteBudget(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteBudget(user!.id, id),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.budgets(householdId) })
+    },
+  })
+}
+
+export function useCreateSettlement(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: SettlementInput) => repo.createSettlement(user!.id, householdId!, input),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.settlements(householdId) })
+    },
+  })
+}
+
+export function useDeleteSettlement(householdId: string | undefined) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => repo.deleteSettlement(user!.id, id),
+    onSuccess: () => {
+      if (householdId) qc.invalidateQueries({ queryKey: queryKeys.settlements(householdId) })
+    },
+  })
+}
+
 export function useSaveAccount(householdId: string | undefined) {
   const { user } = useAuth()
   const qc = useQueryClient()
@@ -233,6 +315,18 @@ export function useHouseholdMutations() {
     updateMemberName: useMutation({
       mutationFn: ({ targetUserId, displayName }: { targetUserId: string; displayName: string }) =>
         repo.updateMemberName(user!.id, targetUserId, displayName),
+      onSuccess: invalidate,
+    }),
+    updateMemberIncome: useMutation({
+      mutationFn: ({
+        householdId,
+        targetUserId,
+        monthlyIncomeCents,
+      }: {
+        householdId: string
+        targetUserId: string
+        monthlyIncomeCents: number
+      }) => repo.updateMemberIncome(user!.id, householdId, targetUserId, monthlyIncomeCents),
       onSuccess: invalidate,
     }),
     createInvite: useMutation({
