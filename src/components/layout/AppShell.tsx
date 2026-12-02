@@ -8,11 +8,9 @@ import {
   Landmark,
   LogOut,
   Menu,
-  Moon,
   PieChart,
   Plus,
   Repeat,
-  Sun,
   Tags,
   Target,
   Users,
@@ -27,7 +25,6 @@ import { Toaster } from '@/components/ui/Toaster'
 import { useAuth } from '@/lib/auth'
 import { usePageMotion } from '@/lib/motion'
 import { useHousehold } from '@/hooks/useHouseholdData'
-import { useThemeStore } from '@/stores/theme'
 import { useUiStore } from '@/stores/ui'
 
 /** Navegación inferior exclusiva de móvil (no se modifica). */
@@ -75,7 +72,6 @@ const DESKTOP_SECTIONS: { title: string; items: DesktopNavItem[] }[] = [
 
 export function AppShell() {
   const { txSheetOpen, editingTx, openNewTx, closeTxSheet } = useUiStore()
-  const { theme, setTheme } = useThemeStore()
   const { user, isLocalMode, signOut } = useAuth()
   const { data: householdData } = useHousehold()
   const [profileOpen, setProfileOpen] = useState(false)
@@ -133,31 +129,7 @@ export function AppShell() {
         </nav>
 
         {/* Pie del sidebar — escritorio */}
-        <div className="space-y-2.5 border-t border-border p-3">
-          {/* Selector Claro / Oscuro */}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
-            <button
-              type="button"
-              onClick={() => setTheme('light')}
-              className={cn(
-                'flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition',
-                theme === 'light' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <Sun className="size-3.5" /> Claro
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme('dark')}
-              className={cn(
-                'flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition',
-                theme === 'dark' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <Moon className="size-3.5" /> Oscuro
-            </button>
-          </div>
-
+        <div className="space-y-2 border-t border-border p-3">
           {/* Bloque de usuario: avatar + nombre + botón cerrar sesión */}
           <div className="flex items-center gap-1.5 rounded-xl bg-background/60 p-1.5">
             <button

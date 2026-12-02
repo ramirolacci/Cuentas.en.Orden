@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Camera, LogOut, Trash2 } from 'lucide-react'
+import { Camera, LogOut, Moon, Sun, Trash2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/UserAvatar'
 import { useAuth } from '@/lib/auth'
 import { useHousehold, useHouseholdMutations } from '@/hooks/useHouseholdData'
 import { formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
+import { useThemeStore } from '@/stores/theme'
 import { toast } from '@/stores/toast'
 import { cn } from '@/lib/utils'
 
@@ -47,6 +48,7 @@ function compressAvatarImage(file: File): Promise<string> {
 
 export function ProfileModal({ open, onClose }: Props) {
   const { user, isLocalMode, signOut } = useAuth()
+  const { theme, setTheme } = useThemeStore()
   const { data } = useHousehold()
   const { updateProfile, updateMemberIncome } = useHouseholdMutations()
 
@@ -203,6 +205,35 @@ export function ProfileModal({ open, onClose }: Props) {
           value={income}
           onChange={(e) => setIncome(formatMoneyInputLive(e.target.value))}
         />
+
+        {/* Apariencia: Claro / Oscuro */}
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold">Apariencia</p>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              aria-pressed={theme === 'light'}
+              className={cn(
+                'flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition',
+                theme === 'light' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Sun className="size-4" /> Claro
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              aria-pressed={theme === 'dark'}
+              className={cn(
+                'flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition',
+                theme === 'dark' ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Moon className="size-4" /> Oscuro
+            </button>
+          </div>
+        </div>
 
         {error && <p className="rounded-xl bg-expense/10 px-3 py-2 text-xs font-medium text-expense">{error}</p>}
 
