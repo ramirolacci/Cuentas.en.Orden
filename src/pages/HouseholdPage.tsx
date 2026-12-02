@@ -95,10 +95,11 @@ export function HouseholdPage() {
       <Card>
         <CardHeader title="Configuración del hogar" />
         <form onSubmit={handleSaveHousehold} className="space-y-4">
-          <Input label="Nombre del hogar" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label="Nombre del hogar" value={name} onChange={(e) => setName(e.target.value)} required />
 
           <Select
             label="División por defecto"
+            required
             value={splitMode}
             onChange={(v) => setSplitMode(v as SplitMode)}
             options={(['equal', 'proportional', 'personal'] as const).map((m) => ({
