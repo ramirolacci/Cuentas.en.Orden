@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ThemePreference = 'light' | 'dark' | 'system'
+export type ThemePreference = 'light' | 'dark'
 
 interface ThemeState {
   theme: ThemePreference
@@ -11,27 +11,30 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'system',
+      theme: 'light',
       setTheme: (theme) => {
         set({ theme })
         applyTheme(theme)
       },
     }),
-    { name: 'cuentas-theme' },
+    {
+      name: 'cuentas-theme',
+      merge: (persisted, current) => {
+        const stored = (persisted as Partial<ThemeState> | undefined)?.theme
+        const valid: ThemePreference = stored === 'dark' ? 'dark' : 'light'
+        return { ...current, theme: valid }
+      },
+    },
   ),
 )
 
 export function applyTheme(theme: ThemePreference) {
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-  const isDark = theme === 'dark' || (theme === 'system' && prefersDark)
+  const isDark = theme === 'dark'
   document.documentElement.classList.toggle('dark', isDark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0c0f0f' : '#1d5c63')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0d1b1e' : '#1d5c63')
 }
 
-/** Aplica el tema guardado y escucha cambios del sistema. */
+/** Aplica el tema guardado al iniciar la app. */
 export function initTheme() {
   applyTheme(useThemeStore.getState().theme)
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (useThemeStore.getState().theme === 'system') applyTheme('system')
-  })
 }

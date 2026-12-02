@@ -6,7 +6,6 @@ import {
   CloudOff,
   CreditCard,
   Landmark,
-  Monitor,
   Moon,
   Repeat,
   Sun,
@@ -43,7 +42,6 @@ const MENU: MenuItem[] = [
 const THEMES: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
   { value: 'light', label: 'Claro', icon: Sun },
   { value: 'dark', label: 'Oscuro', icon: Moon },
-  { value: 'system', label: 'Sistema', icon: Monitor },
 ]
 
 export function MorePage() {
@@ -107,7 +105,7 @@ export function MorePage() {
 
       <Card>
         <p className="mb-3 font-semibold">Apariencia</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {THEMES.map(({ value, label, icon: Icon }) => (
             <button
               key={value}
