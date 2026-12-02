@@ -126,6 +126,15 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/* Oculta barra de scroll manteniendo el desplazamiento táctil y con rueda */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, parseMoneyInput, splitByWeights, sumCents } from './money'
+import { formatMoney, formatMoneyInputLive, parseMoneyInput, splitByWeights, sumCents } from './money'
 
 describe('formatMoney', () => {
   it('formatea pesos con separadores argentinos', () => {
@@ -53,5 +53,19 @@ describe('splitByWeights', () => {
   it('la suma siempre coincide con el total', () => {
     const parts = splitByWeights(99999, [3, 7, 11])
     expect(sumCents(parts)).toBe(99999)
+  })
+})
+
+describe('formatMoneyInputLive', () => {
+  it.each([
+    ['', ''],
+    ['1800000', '1.800.000'],
+    ['1.800.000', '1.800.000'],
+    ['12345,6', '12.345,6'],
+    ['12345,678', '12.345,67'],
+    [',5', '0,5'],
+    ['000500', '500'],
+  ])('"%s" → "%s"', (input, expected) => {
+    expect(formatMoneyInputLive(input)).toBe(expected)
   })
 })

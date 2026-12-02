@@ -7,10 +7,11 @@ interface SheetProps {
   onClose: () => void
   title: string
   children: ReactNode
+  panelClassName?: string
 }
 
 /** Panel inferior deslizable (bottom sheet) en móvil; modal centrado en escritorio. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, panelClassName }: SheetProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -33,9 +34,10 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-surface pb-safe shadow-2xl transition-transform duration-300 ease-out',
+          'no-scrollbar absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-surface pb-safe shadow-2xl transition-transform duration-300 ease-out',
           'md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:rounded-3xl',
           open ? 'translate-y-0 md:-translate-y-1/2' : 'translate-y-full md:translate-y-[100vh]',
+          panelClassName,
         )}
       >
         <div className="sticky top-0 z-10 bg-surface px-5 pt-3 pb-2">
