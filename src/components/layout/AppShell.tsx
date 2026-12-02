@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
   BarChart3,
@@ -25,6 +25,7 @@ import { UserAvatar } from '@/components/UserAvatar'
 import { OfflineBanner } from '@/components/pwa/PwaStatus'
 import { Toaster } from '@/components/ui/Toaster'
 import { useAuth } from '@/lib/auth'
+import { usePageMotion } from '@/lib/motion'
 import { useHousehold } from '@/hooks/useHouseholdData'
 import { useThemeStore } from '@/stores/theme'
 import { useUiStore } from '@/stores/ui'
@@ -78,6 +79,10 @@ export function AppShell() {
   const { user, isLocalMode, signOut } = useAuth()
   const { data: householdData } = useHousehold()
   const [profileOpen, setProfileOpen] = useState(false)
+  const location = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+
+  usePageMotion(mainRef, location.pathname)
 
   const currentMember = householdData?.members.find((m) => m.user_id === user?.id)
   const displayName = currentMember?.profile.display_name ?? user?.displayName ?? 'Usuario'
@@ -194,7 +199,10 @@ export function AppShell() {
       {/* Contenido */}
       <div className="flex min-w-0 flex-1 flex-col">
         <OfflineBanner />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-32 pt-safe md:max-w-[1320px] md:px-8 md:pb-12 lg:px-10">
+        <main
+          ref={mainRef}
+          className="mx-auto w-full max-w-3xl flex-1 px-4 pb-32 pt-safe md:max-w-[1320px] md:px-8 md:pb-12 lg:px-10"
+        >
           <Outlet />
         </main>
       </div>

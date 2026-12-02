@@ -92,7 +92,10 @@ export function HomePage() {
   const memMap = useMemo(() => new Map(members.map((m) => [m.user_id, m])), [members])
 
   const heroCard = (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:h-full lg:p-6">
+    <div
+      data-anim="hero"
+      className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:h-full lg:p-6"
+    >
       <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
       <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
       <div className="relative">

@@ -167,7 +167,10 @@ export function GoalsPage() {
 
       {/* Patrimonio + Cotizaciones lado a lado en escritorio */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:col-span-6">
+        <div
+          data-anim="hero"
+          className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:col-span-6"
+        >
           <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
           <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
             Patrimonio total · Dólar {activeQuote?.label ?? 'MEP'} (${arsPerUsd.toLocaleString('es-AR')})

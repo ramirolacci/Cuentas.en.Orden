@@ -105,6 +105,7 @@ export function CardsPage() {
           {activeCard && activeStatement && (
             <>
               <div
+                data-anim="hero"
                 className="relative overflow-hidden rounded-3xl p-5 text-white shadow-float"
                 style={{ backgroundColor: activeCard.color }}
               >

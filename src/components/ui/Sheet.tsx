@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { gsap } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 interface SheetProps {
@@ -13,10 +14,17 @@ interface SheetProps {
 
 /**
  * Panel inferior deslizable (bottom sheet) en móvil; modal centrado en escritorio.
- * Se monta con createPortal en document.body para cubrir siempre el 100% de la pantalla
- * (sin quedar atrapado por contenedores con transform/animation).
+ * Animado con GSAP (aparición y desaparición suaves) y montado con createPortal en document.body.
  */
 export function Sheet({ open, onClose, title, children, panelClassName }: SheetProps) {
+  const [rendered, setRendered] = useState(open)
+  const backdropRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (open) setRendered(true)
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -28,20 +36,72 @@ export function Sheet({ open, onClose, title, children, panelClassName }: SheetP
     }
   }, [open, onClose])
 
+  useLayoutEffect(() => {
+    if (!rendered) return
+    const backdrop = backdropRef.current
+    const panel = panelRef.current
+    if (!backdrop || !panel) return
+
+    const isDesktop = window.matchMedia('(min-width: 768px)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    gsap.killTweensOf([backdrop, panel])
+
+    if (open) {
+      if (reduced) {
+        gsap.set(backdrop, { opacity: 1 })
+        gsap.set(panel, { opacity: 1, y: 0, scale: 1 })
+        return
+      }
+      gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'power2.out' })
+      if (isDesktop) {
+        gsap.fromTo(
+          panel,
+          { opacity: 0, y: 14, scale: 0.96 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'power3.out' },
+        )
+      } else {
+        gsap.fromTo(panel, { y: '100%' }, { y: '0%', duration: 0.34, ease: 'power3.out' })
+      }
+    } else {
+      if (reduced) {
+        setRendered(false)
+        return
+      }
+      gsap.to(backdrop, { opacity: 0, duration: 0.2, ease: 'power2.in' })
+      if (isDesktop) {
+        gsap.to(panel, {
+          opacity: 0,
+          y: 10,
+          scale: 0.97,
+          duration: 0.2,
+          ease: 'power2.in',
+          onComplete: () => setRendered(false),
+        })
+      } else {
+        gsap.to(panel, {
+          y: '100%',
+          duration: 0.24,
+          ease: 'power2.in',
+          onComplete: () => setRendered(false),
+        })
+      }
+    }
+  }, [open, rendered])
+
+  if (!rendered) return null
+
   return createPortal(
-    <div className={cn('fixed inset-0 z-50', !open && 'pointer-events-none')} aria-hidden={!open}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-4">
+      <div ref={backdropRef} className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={cn('absolute inset-0 bg-black/40 transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')}
-        onClick={onClose}
-      />
-      <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'no-scrollbar absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-surface pb-safe shadow-2xl transition-transform duration-300 ease-out',
-          'md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:rounded-3xl',
-          open ? 'translate-y-0 md:-translate-y-1/2' : 'translate-y-full md:translate-y-[100vh]',
+          'no-scrollbar relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-surface pb-safe shadow-2xl',
+          'md:max-w-md md:rounded-3xl',
           panelClassName,
         )}
       >
