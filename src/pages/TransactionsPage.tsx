@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Select'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { useAccounts, useCategories, useHousehold, useTransactions } from '@/hooks/useHouseholdData'
@@ -68,6 +69,22 @@ export function TransactionsPage() {
     return total
   }, [filtered])
 
+  const accountFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'Todas las cuentas' },
+      ...accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.currency, dotColor: a.color })),
+    ],
+    [accounts],
+  )
+
+  const categoryFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'Todas las categorías' },
+      ...categories.map((c) => ({ value: c.id, label: c.name, dotColor: c.color })),
+    ],
+    [categories],
+  )
+
   const hasFilters = Boolean(search || typeFilter !== 'all' || accountFilter || categoryFilter)
 
   return (
@@ -99,33 +116,18 @@ export function TransactionsPage() {
 
         {/* Filtros por cuenta y categoría */}
         <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0">
-          <select
-            aria-label="Filtrar por cuenta"
+          <Select
             value={accountFilter}
-            onChange={(e) => setAccountFilter(e.target.value)}
-            className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none lg:h-11 lg:min-w-44"
-          >
-            <option value="">Todas las cuentas</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filtrar por categoría"
+            onChange={setAccountFilter}
+            options={accountFilterOptions}
+            className="min-w-0 lg:w-52"
+          />
+          <Select
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none lg:h-11 lg:min-w-44"
-          >
-            <option value="">Todas las categorías</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryFilter}
+            options={categoryFilterOptions}
+            className="min-w-0 lg:w-52"
+          />
         </div>
       </div>
 
