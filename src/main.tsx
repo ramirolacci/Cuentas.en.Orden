@@ -6,6 +6,7 @@ import { AuthProvider } from '@/lib/auth'
 import { AppGate } from '@/components/layout/AppGate'
 import { AppShell } from '@/components/layout/AppShell'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
+import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { HomePage } from '@/pages/HomePage'
 import { TransactionsPage } from '@/pages/TransactionsPage'
 import { BudgetsPage } from '@/pages/BudgetsPage'
@@ -37,12 +38,8 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })
 
-function withSuspense(node: ReactNode) {
-  return (
-    <Suspense fallback={<p className="py-12 text-center text-sm text-muted-foreground">Cargando…</p>}>
-      {node}
-    </Suspense>
-  )
+function withSuspense(node: ReactNode, message = 'Cargando…') {
+  return <Suspense fallback={<LoadingScreen message={message} />}>{node}</Suspense>
 }
 
 const router = createBrowserRouter([
@@ -61,10 +58,10 @@ const router = createBrowserRouter([
       { path: '/cuentas', element: <AccountsPage /> },
       { path: '/categorias', element: <CategoriesPage /> },
       { path: '/hogar', element: <HouseholdPage /> },
-      { path: '/fijos', element: withSuspense(<RecurringPage />) },
-      { path: '/tarjetas', element: withSuspense(<CardsPage />) },
-      { path: '/metas', element: withSuspense(<GoalsPage />) },
-      { path: '/reportes', element: withSuspense(<ReportsPage />) },
+      { path: '/fijos', element: withSuspense(<RecurringPage />, 'Cargando gastos fijos…') },
+      { path: '/tarjetas', element: withSuspense(<CardsPage />, 'Cargando tarjetas…') },
+      { path: '/metas', element: withSuspense(<GoalsPage />, 'Cargando ahorro y dólares…') },
+      { path: '/reportes', element: withSuspense(<ReportsPage />, 'Cargando reportes…') },
     ],
   },
 ])
