@@ -6,9 +6,9 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { UserAvatar } from '@/components/UserAvatar'
 import { useAuth } from '@/lib/auth'
 import { useHousehold, useHouseholdMutations } from '@/hooks/useHouseholdData'
-import { getInitials } from '@/lib/finance'
 import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type SplitMode } from '@/lib/types'
 
@@ -123,12 +123,12 @@ export function HouseholdPage() {
             const isEditing = editingMemberId === m.user_id
             return (
               <li key={m.user_id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <div
-                  className="grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
-                  style={{ backgroundColor: m.profile.avatar_color }}
-                >
-                  {getInitials(m.profile.display_name)}
-                </div>
+                <UserAvatar
+                  name={m.profile.display_name}
+                  color={m.profile.avatar_color}
+                  avatarUrl={m.profile.avatar_url}
+                  size="md"
+                />
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
                     <div className="space-y-2">

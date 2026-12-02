@@ -1,7 +1,7 @@
 import { ArrowLeftRight } from 'lucide-react'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { UserAvatar } from '@/components/UserAvatar'
 import { Amount } from '@/components/ui/Amount'
-import { getInitials } from '@/lib/finance'
 import type { Account, Category, HouseholdMember, Transaction } from '@/lib/types'
 
 interface Props {
@@ -58,13 +58,12 @@ export function TransactionRow({ tx, category, account, toAccount, member, onCli
           tone={tx.type === 'income' ? 'income' : tx.type === 'expense' ? 'expense' : 'neutral'}
         />
         {member && (
-          <span
-            title={member.profile.display_name}
-            className="grid size-5 place-items-center rounded-full text-[10px] font-bold text-white"
-            style={{ backgroundColor: member.profile.avatar_color }}
-          >
-            {getInitials(member.profile.display_name)}
-          </span>
+          <UserAvatar
+            name={member.profile.display_name}
+            color={member.profile.avatar_color}
+            avatarUrl={member.profile.avatar_url}
+            size="xs"
+          />
         )}
       </div>
     </button>

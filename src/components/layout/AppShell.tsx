@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import {
   ArrowLeftRight,
@@ -5,6 +6,7 @@ import {
   CreditCard,
   Home,
   Landmark,
+  LogOut,
   Menu,
   Moon,
   PieChart,
@@ -18,8 +20,11 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { NewTransactionSheet } from '@/features/transactions/NewTransactionSheet'
+import { ProfileModal } from '@/features/profile/ProfileModal'
+import { UserAvatar } from '@/components/UserAvatar'
 import { OfflineBanner } from '@/components/pwa/PwaStatus'
 import { Toaster } from '@/components/ui/Toaster'
+import { useAuth } from '@/lib/auth'
 import { useHousehold } from '@/hooks/useHouseholdData'
 import { useThemeStore } from '@/stores/theme'
 import { useUiStore } from '@/stores/ui'
@@ -70,7 +75,14 @@ const DESKTOP_SECTIONS: { title: string; items: DesktopNavItem[] }[] = [
 export function AppShell() {
   const { txSheetOpen, editingTx, openNewTx, closeTxSheet } = useUiStore()
   const { theme, setTheme } = useThemeStore()
+  const { user, isLocalMode, signOut } = useAuth()
   const { data: householdData } = useHousehold()
+  const [profileOpen, setProfileOpen] = useState(false)
+
+  const currentMember = householdData?.members.find((m) => m.user_id === user?.id)
+  const displayName = currentMember?.profile.display_name ?? user?.displayName ?? 'Usuario'
+  const avatarColor = currentMember?.profile.avatar_color ?? '#1d5c63'
+  const avatarUrl = currentMember?.profile.avatar_url ?? null
 
   return (
     <div className="min-h-dvh md:flex">
@@ -116,15 +128,8 @@ export function AppShell() {
         </nav>
 
         {/* Pie del sidebar — escritorio */}
-        <div className="border-t border-border p-3">
-          <div className="mb-2 flex items-center justify-between px-2">
-            <span className="truncate text-xs font-bold text-foreground">
-              {householdData?.household.name ?? 'Nuestro hogar'}
-            </span>
-            <Link to="/privacidad" className="text-[11px] text-muted-foreground hover:text-brand hover:underline">
-              Privacidad
-            </Link>
-          </div>
+        <div className="space-y-2.5 border-t border-border p-3">
+          {/* Selector Claro / Oscuro */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
             <button
               type="button"
@@ -146,6 +151,42 @@ export function AppShell() {
             >
               <Moon className="size-3.5" /> Oscuro
             </button>
+          </div>
+
+          {/* Bloque de usuario: avatar + nombre + botón cerrar sesión */}
+          <div className="flex items-center gap-1.5 rounded-xl bg-background/60 p-1.5">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              title="Configurar mi perfil"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left transition hover:bg-surface-muted/70"
+            >
+              <UserAvatar name={displayName} color={avatarColor} avatarUrl={avatarUrl} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold leading-tight text-foreground">{displayName}</p>
+                <p className="truncate text-[11px] leading-tight text-muted-foreground">
+                  {householdData?.household.name ?? 'Nuestro hogar'}
+                </p>
+              </div>
+            </button>
+
+            {!isLocalMode && (
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-surface-muted hover:text-expense"
+              >
+                <LogOut className="size-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex justify-center">
+            <Link to="/privacidad" className="text-[11px] text-muted-foreground hover:text-brand hover:underline">
+              Política de privacidad
+            </Link>
           </div>
         </div>
       </aside>
@@ -180,6 +221,7 @@ export function AppShell() {
       </nav>
 
       <NewTransactionSheet open={txSheetOpen} editing={editingTx} onClose={closeTxSheet} />
+      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <Toaster />
     </div>
   )

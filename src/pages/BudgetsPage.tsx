@@ -20,6 +20,7 @@ import { Progress } from '@/components/ui/Progress'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { UserAvatar } from '@/components/UserAvatar'
 import {
   useBudgets,
   useCategories,
@@ -31,7 +32,7 @@ import {
   useSettlements,
   useTransactions,
 } from '@/hooks/useHouseholdData'
-import { getInitials, todayIso, toMonthKey } from '@/lib/finance'
+import { todayIso, toMonthKey } from '@/lib/finance'
 import { calculateBudgetReport, calculateCoupleBalance, type DebtTransfer } from '@/lib/phase3'
 import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import type { Budget } from '@/lib/types'
@@ -380,12 +381,12 @@ export function BudgetsPage() {
                   {coupleReport.members.map((mb) => (
                     <div key={mb.member.user_id} className="rounded-2xl border border-border bg-background/60 p-3.5">
                       <div className="flex items-center gap-3">
-                        <div
-                          className="grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
-                          style={{ backgroundColor: mb.member.profile.avatar_color }}
-                        >
-                          {getInitials(mb.member.profile.display_name)}
-                        </div>
+                        <UserAvatar
+                          name={mb.member.profile.display_name}
+                          color={mb.member.profile.avatar_color}
+                          avatarUrl={mb.member.profile.avatar_url}
+                          size="md"
+                        />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-bold">{mb.member.profile.display_name}</p>
                           <p className="text-xs text-muted-foreground">

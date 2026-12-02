@@ -355,6 +355,16 @@ export function useHouseholdMutations() {
         repo.updateMemberName(user!.id, targetUserId, displayName),
       onSuccess: invalidate,
     }),
+    updateProfile: useMutation({
+      mutationFn: ({
+        targetUserId,
+        patch,
+      }: {
+        targetUserId: string
+        patch: { display_name?: string; avatar_color?: string; avatar_url?: string | null }
+      }) => repo.updateProfile(user!.id, targetUserId, patch),
+      onSuccess: invalidate,
+    }),
     updateMemberIncome: useMutation({
       mutationFn: ({
         householdId,

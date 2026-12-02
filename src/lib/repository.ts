@@ -177,7 +177,7 @@ export async function getActiveHousehold(userId: string): Promise<{
   const userIds = (membersRaw ?? []).map((m) => m.user_id as string)
   const { data: profiles, error: pErr } = await supabase
     .from('profiles')
-    .select('id, display_name, avatar_color')
+    .select('id, display_name, avatar_color, avatar_url')
     .in('id', userIds)
   if (pErr) throw pErr
 
@@ -193,7 +193,8 @@ export async function getActiveHousehold(userId: string): Promise<{
       profile: {
         id: m.user_id as string,
         display_name: (p?.display_name as string) || 'Integrante',
-        avatar_color: (p?.avatar_color as string) || '#0f766e',
+        avatar_color: (p?.avatar_color as string) || '#1d5c63',
+        avatar_url: (p?.avatar_url as string | null) ?? null,
       },
     }
   })
@@ -248,6 +249,28 @@ export async function updateMemberName(userId: string, targetUserId: string, dis
     return
   }
   const { error } = await supabase.from('profiles').update({ display_name: displayName.trim() }).eq('id', targetUserId)
+  if (error) throw error
+}
+
+export async function updateProfile(
+  userId: string,
+  targetUserId: string,
+  patch: { display_name?: string; avatar_color?: string; avatar_url?: string | null },
+): Promise<void> {
+  const clean: Record<string, string | null> = {}
+  if (patch.display_name !== undefined) clean.display_name = patch.display_name.trim()
+  if (patch.avatar_color !== undefined) clean.avatar_color = patch.avatar_color
+  if (patch.avatar_url !== undefined) clean.avatar_url = patch.avatar_url
+
+  if (!isSupabaseConfigured || !supabase) {
+    const store = readLocal(userId)
+    store.members = store.members.map((m) =>
+      m.user_id === targetUserId ? { ...m, profile: { ...m.profile, ...clean } } : m,
+    )
+    writeLocal(store)
+    return
+  }
+  const { error } = await supabase.from('profiles').update(clean).eq('id', targetUserId)
   if (error) throw error
 }
 
