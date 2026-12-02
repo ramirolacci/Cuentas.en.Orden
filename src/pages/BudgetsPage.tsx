@@ -170,66 +170,71 @@ export function BudgetsPage() {
 
       {activeTab === 'presupuestos' ? (
         <>
-          {/* Resumen global de presupuestos */}
-          {budgetReport.items.length > 0 && (
-            <Card>
-              <div className="mb-2 flex items-baseline justify-between">
-                <p className="text-sm font-bold">Total presupuestado</p>
-                <p className="tabular text-sm font-bold text-muted-foreground">{budgetReport.totalPercentage}% usado</p>
-              </div>
-              <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto global" />
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="tabular text-muted-foreground">
-                  {formatMoney(budgetReport.totalSpentCents, currency, { compact: true })} de{' '}
-                  {formatMoney(budgetReport.totalLimitCents, currency, { compact: true })}
-                </span>
-                <div className="flex gap-2">
-                  {budgetReport.warningCount > 0 && (
-                    <span className="rounded-full bg-warning/15 px-2.5 py-0.5 font-semibold text-warning">
-                      {budgetReport.warningCount} cerca del límite
+          {/* Resumen global + Regla 50/30/20 lado a lado en escritorio */}
+          {(budgetReport.items.length > 0 || budgetReport.rule503020.baseCents > 0) && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {budgetReport.items.length > 0 && (
+                <Card className="flex flex-col justify-between">
+                  <div>
+                    <div className="mb-2 flex items-baseline justify-between">
+                      <p className="text-sm font-bold">Total presupuestado</p>
+                      <p className="tabular text-sm font-bold text-muted-foreground">{budgetReport.totalPercentage}% usado</p>
+                    </div>
+                    <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto global" />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="tabular text-muted-foreground">
+                      {formatMoney(budgetReport.totalSpentCents, currency, { compact: true })} de{' '}
+                      {formatMoney(budgetReport.totalLimitCents, currency, { compact: true })}
                     </span>
-                  )}
-                  {budgetReport.exceededCount > 0 && (
-                    <span className="rounded-full bg-expense/15 px-2.5 py-0.5 font-semibold text-expense">
-                      {budgetReport.exceededCount} excedidos
-                    </span>
-                  )}
-                </div>
-              </div>
-            </Card>
-          )}
+                    <div className="flex gap-2">
+                      {budgetReport.warningCount > 0 && (
+                        <span className="rounded-full bg-warning/15 px-2.5 py-0.5 font-semibold text-warning">
+                          {budgetReport.warningCount} cerca del límite
+                        </span>
+                      )}
+                      {budgetReport.exceededCount > 0 && (
+                        <span className="rounded-full bg-expense/15 px-2.5 py-0.5 font-semibold text-expense">
+                          {budgetReport.exceededCount} excedidos
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              )}
 
-          {/* Regla 50/30/20 */}
-          {budgetReport.rule503020.baseCents > 0 && (
-            <Card>
-              <CardHeader title="Regla 50 / 30 / 20" />
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <RuleBox
-                  label="Necesidades"
-                  target="Meta 50%"
-                  pct={budgetReport.rule503020.needsPct}
-                  cents={budgetReport.rule503020.needsCents}
-                  currency={currency}
-                  tone={budgetReport.rule503020.needsPct > 55 ? 'text-warning' : 'text-brand'}
-                />
-                <RuleBox
-                  label="Deseos"
-                  target="Meta 30%"
-                  pct={budgetReport.rule503020.wantsPct}
-                  cents={budgetReport.rule503020.wantsCents}
-                  currency={currency}
-                  tone={budgetReport.rule503020.wantsPct > 35 ? 'text-expense' : 'text-info'}
-                />
-                <RuleBox
-                  label="Ahorro"
-                  target="Meta 20%"
-                  pct={budgetReport.rule503020.savingsPct}
-                  cents={budgetReport.rule503020.savingsCents}
-                  currency={currency}
-                  tone={budgetReport.rule503020.savingsPct >= 20 ? 'text-income' : 'text-muted-foreground'}
-                />
-              </div>
-            </Card>
+              {budgetReport.rule503020.baseCents > 0 && (
+                <Card>
+                  <CardHeader title="Regla 50 / 30 / 20" />
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <RuleBox
+                      label="Necesidades"
+                      target="Meta 50%"
+                      pct={budgetReport.rule503020.needsPct}
+                      cents={budgetReport.rule503020.needsCents}
+                      currency={currency}
+                      tone={budgetReport.rule503020.needsPct > 55 ? 'text-warning' : 'text-brand'}
+                    />
+                    <RuleBox
+                      label="Deseos"
+                      target="Meta 30%"
+                      pct={budgetReport.rule503020.wantsPct}
+                      cents={budgetReport.rule503020.wantsCents}
+                      currency={currency}
+                      tone={budgetReport.rule503020.wantsPct > 35 ? 'text-expense' : 'text-info'}
+                    />
+                    <RuleBox
+                      label="Ahorro"
+                      target="Meta 20%"
+                      pct={budgetReport.rule503020.savingsPct}
+                      cents={budgetReport.rule503020.savingsCents}
+                      currency={currency}
+                      tone={budgetReport.rule503020.savingsPct >= 20 ? 'text-income' : 'text-muted-foreground'}
+                    />
+                  </div>
+                </Card>
+              )}
+            </div>
           )}
 
           <div className="flex justify-end">
@@ -250,7 +255,7 @@ export function BudgetsPage() {
               }
             />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {budgetReport.items.map((item) => (
                 <button
                   key={item.budget.id}

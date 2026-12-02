@@ -82,7 +82,7 @@ export function HomePage() {
   )
 
   const recent = useMemo(
-    () => filterTransactions(transactions, { monthKey }).slice(0, 6),
+    () => filterTransactions(transactions, { monthKey }).slice(0, 8),
     [transactions, monthKey],
   )
 
@@ -90,286 +90,325 @@ export function HomePage() {
   const accMap = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts])
   const memMap = useMemo(() => new Map(members.map((m) => [m.user_id, m])), [members])
 
+  const heroCard = (
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:h-full lg:p-6">
+      <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
+      <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
+      <div className="relative">
+        <p className="text-sm font-medium capitalize opacity-85">{monthLabel} · Saldo del mes</p>
+        <p className="tabular mt-1 text-4xl font-extrabold tracking-tight lg:text-5xl">
+          {formatMoney(summary.netCents, currency, { compact: true })}
+        </p>
+      </div>
+      <div className="relative mt-5 grid grid-cols-2 gap-3">
+        <Stat icon={<TrendingUp className="size-4" />} label="Ingresos" cents={summary.incomeCents} currency={currency} />
+        <Stat icon={<TrendingDown className="size-4" />} label="Gastos" cents={summary.expenseCents} currency={currency} />
+      </div>
+    </div>
+  )
+
+  const budgetCard = budgetReport.items.length > 0 && (
+    <Link to="/presupuestos" className="block">
+      <Card className="transition hover:border-brand/50">
+        <div className="mb-2 flex items-baseline justify-between">
+          <p className="text-sm font-bold">Presupuesto del mes</p>
+          <p className="tabular text-sm font-semibold text-muted-foreground">{budgetReport.totalPercentage}% usado</p>
+        </div>
+        <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto del mes" />
+        <p className="tabular mt-2 text-xs text-muted-foreground">
+          {budgetReport.totalSpentCents <= budgetReport.totalLimitCents
+            ? `Quedan ${formatMoney(budgetReport.totalLimitCents - budgetReport.totalSpentCents, currency, { compact: true })} de ${formatMoney(budgetReport.totalLimitCents, currency, { compact: true })}`
+            : `Excedido por ${formatMoney(budgetReport.totalSpentCents - budgetReport.totalLimitCents, currency, { compact: true })}`}
+        </p>
+      </Card>
+    </Link>
+  )
+
+  const coupleCard =
+    coupleReport.transfers.length > 0 &&
+    (() => {
+      const tr = coupleReport.transfers[0]!
+      const from = memMap.get(tr.fromUserId)?.profile.display_name ?? 'Integrante'
+      const to = memMap.get(tr.toUserId)?.profile.display_name ?? 'Integrante'
+      return (
+        <Link to="/presupuestos?tab=pareja" className="block">
+          <Card className="flex items-center gap-3 border-brand/30 bg-brand-soft/30 transition hover:border-brand">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">
+              <Handshake className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-muted-foreground">Cuentas en pareja</p>
+              <p className="truncate text-sm font-bold">
+                {from} le debe{' '}
+                <span className="tabular text-brand">{formatMoney(tr.amountCents, currency, { compact: true })}</span> a{' '}
+                {to}
+              </p>
+            </div>
+            <ChevronRight className="size-4 shrink-0 text-brand" />
+          </Card>
+        </Link>
+      )
+    })()
+
+  const accountsCard = accounts.length > 0 && (
+    <Card className="lg:h-full">
+      <CardHeader
+        title="Cuentas"
+        action={
+          <Link to="/cuentas" className="flex items-center text-sm font-semibold text-brand">
+            Gestionar <ChevronRight className="size-4" />
+          </Link>
+        }
+      />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {accounts.map((acc) => {
+          const bal = calculateAccountBalance(acc, transactions)
+          return (
+            <Link
+              key={acc.id}
+              to="/cuentas"
+              className="rounded-2xl border border-border bg-background/60 p-3 transition hover:border-brand/50"
+            >
+              <div className="flex items-center gap-2">
+                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: acc.color }} />
+                <p className="truncate text-xs font-semibold text-muted-foreground">{acc.name}</p>
+              </div>
+              <p className="tabular mt-1.5 text-base font-bold">
+                {formatMoney(bal, acc.currency, { compact: true })}
+              </p>
+            </Link>
+          )
+        })}
+      </div>
+    </Card>
+  )
+
+  const upcomingCard = pendingBills.length > 0 && (
+    <Card>
+      <CardHeader
+        title="Próximos vencimientos"
+        action={
+          <Link to="/fijos" className="flex items-center text-sm font-semibold text-brand">
+            Ver fijos <ChevronRight className="size-4" />
+          </Link>
+        }
+      />
+      <ul className="divide-y divide-border">
+        {pendingBills.map((item) => {
+          const cat = item.rule.category_id ? catMap.get(item.rule.category_id) : undefined
+          const dueText =
+            item.daysUntilDue < 0
+              ? `Vencido hace ${Math.abs(item.daysUntilDue)} d`
+              : item.daysUntilDue === 0
+                ? 'Vence hoy'
+                : item.daysUntilDue === 1
+                  ? 'Vence mañana'
+                  : `Vence en ${item.daysUntilDue} días`
+          return (
+            <li key={item.rule.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <CategoryIcon icon={cat?.icon ?? 'receipt'} color={cat?.color ?? '#1d5c63'} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{item.rule.name}</p>
+                <p
+                  className={cn(
+                    'flex items-center gap-1 text-xs font-medium',
+                    item.status === 'overdue'
+                      ? 'text-expense'
+                      : item.status === 'due_soon'
+                        ? 'text-warning'
+                        : 'text-muted-foreground',
+                  )}
+                >
+                  <CalendarClock className="size-3.5" /> {dueText}
+                </p>
+              </div>
+              <Amount cents={item.rule.amount_cents} currency={item.rule.currency} />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={saveTx.isPending}
+                onClick={() =>
+                  saveTx.mutate({
+                    type: item.rule.type,
+                    amount_cents: item.rule.amount_cents,
+                    currency: item.rule.currency,
+                    occurred_on: today,
+                    account_id: item.rule.account_id,
+                    category_id: item.rule.category_id,
+                    note: item.rule.name,
+                    paid_by: item.rule.paid_by,
+                    split_mode: item.rule.split_mode,
+                    recurring_rule_id: item.rule.id,
+                    recurring_period: monthKey,
+                  })
+                }
+              >
+                Pagar
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+
+  const topCategoriesCard = summary.byCategory.length > 0 && (
+    <Card>
+      <CardHeader
+        title="En qué gastaron"
+        action={
+          <Link to="/reportes" className="flex items-center text-sm font-semibold text-brand">
+            Ver reportes <ChevronRight className="size-4" />
+          </Link>
+        }
+      />
+      <ul className="space-y-3">
+        {summary.byCategory.slice(0, 5).map((item) => (
+          <li key={item.categoryId ?? 'none'} className="flex items-center gap-3">
+            <CategoryIcon icon={item.icon} color={item.color} size="sm" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="truncate text-sm font-semibold">{item.name}</p>
+                <p className="tabular text-sm font-bold">{formatMoney(item.cents, currency, { compact: true })}</p>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
+                />
+              </div>
+            </div>
+            <span className="tabular w-9 text-right text-xs font-semibold text-muted-foreground">
+              {item.percentage}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+
+  const goalsCard = goals.length > 0 && (
+    <Card>
+      <CardHeader
+        title="Metas de ahorro"
+        action={
+          <Link to="/metas" className="flex items-center text-sm font-semibold text-brand">
+            Ver metas <ChevronRight className="size-4" />
+          </Link>
+        }
+      />
+      <ul className="space-y-3">
+        {goals.slice(0, 3).map((g) => {
+          const p = calculateGoalProgress(g, today)
+          return (
+            <li key={g.id} className="flex items-center gap-3">
+              <CategoryIcon icon={g.icon} color={g.color} size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="truncate text-sm font-semibold">{g.name}</p>
+                  <p className="tabular text-xs font-bold text-muted-foreground">{p.percentage}%</p>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${p.percentage}%`, backgroundColor: g.color }}
+                  />
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
+  )
+
+  const recentCard = (
+    <Card>
+      <CardHeader
+        title="Últimos movimientos"
+        action={
+          recent.length > 0 ? (
+            <Link to="/movimientos" className="flex items-center text-sm font-semibold text-brand">
+              Ver todo <ChevronRight className="size-4" />
+            </Link>
+          ) : undefined
+        }
+      />
+      {recent.length > 0 ? (
+        <div className="divide-y divide-border">
+          {recent.map((tx) => (
+            <TransactionRow
+              key={tx.id}
+              tx={tx}
+              category={tx.category_id ? catMap.get(tx.category_id) : undefined}
+              account={accMap.get(tx.account_id)}
+              toAccount={tx.to_account_id ? accMap.get(tx.to_account_id) : undefined}
+              member={memMap.get(tx.paid_by)}
+              onClick={() => openEditTx(tx)}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={Wallet}
+          title="Sin movimientos este mes"
+          description="Cargá un gasto o un ingreso para empezar a ver tus números reales."
+          action={
+            <Button onClick={openNewTx}>
+              <Plus className="size-4" /> Cargar movimiento
+            </Button>
+          }
+        />
+      )}
+    </Card>
+  )
+
   return (
-    <div className="space-y-4 animate-fade-up">
+    <div className="space-y-4 lg:space-y-5 animate-fade-up">
       <PageHeader
         subtitle={household?.name ?? 'Nuestro hogar'}
         title="Resumen"
         action={<MonthSwitcher date={monthDate} onChange={setMonthDate} />}
       />
 
-      {/* Tarjeta principal del mes */}
-      <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float">
-        <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
-        <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
-        <p className="text-sm font-medium capitalize opacity-85">{monthLabel} · Saldo del mes</p>
-        <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">
-          {formatMoney(summary.netCents, currency, { compact: true })}
-        </p>
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <Stat icon={<TrendingUp className="size-4" />} label="Ingresos" cents={summary.incomeCents} currency={currency} />
-          <Stat icon={<TrendingDown className="size-4" />} label="Gastos" cents={summary.expenseCents} currency={currency} />
-        </div>
+      {/* Móvil (< lg): columna única idéntica a la app móvil */}
+      <div className="space-y-4 lg:hidden">
+        {heroCard}
+        {budgetCard}
+        {coupleCard}
+        {accountsCard}
+        {upcomingCard}
+        {topCategoriesCard}
+        {goalsCard}
+        {recentCard}
       </div>
 
-      {/* Presupuesto global del mes */}
-      {budgetReport.items.length > 0 && (
-        <Link to="/presupuestos" className="block">
-          <Card className="transition hover:border-brand/50">
-            <div className="mb-2 flex items-baseline justify-between">
-              <p className="text-sm font-bold">Presupuesto del mes</p>
-              <p className="tabular text-sm font-semibold text-muted-foreground">
-                {budgetReport.totalPercentage}% usado
-              </p>
-            </div>
-            <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto del mes" />
-            <p className="tabular mt-2 text-xs text-muted-foreground">
-              {budgetReport.totalSpentCents <= budgetReport.totalLimitCents
-                ? `Quedan ${formatMoney(budgetReport.totalLimitCents - budgetReport.totalSpentCents, currency, { compact: true })} de ${formatMoney(budgetReport.totalLimitCents, currency, { compact: true })}`
-                : `Excedido por ${formatMoney(budgetReport.totalSpentCents - budgetReport.totalLimitCents, currency, { compact: true })}`}
-            </p>
-          </Card>
-        </Link>
-      )}
-
-      {/* Balance en pareja pendiente */}
-      {coupleReport.transfers.length > 0 && (() => {
-        const tr = coupleReport.transfers[0]!
-        const from = memMap.get(tr.fromUserId)?.profile.display_name ?? 'Integrante'
-        const to = memMap.get(tr.toUserId)?.profile.display_name ?? 'Integrante'
-        return (
-          <Link to="/presupuestos?tab=pareja" className="block">
-            <Card className="flex items-center gap-3 border-brand/30 bg-brand-soft/30 transition hover:border-brand">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-brand-foreground">
-                <Handshake className="size-5" />
+      {/* Escritorio (≥ lg): dashboard multi-columna de ancho completo */}
+      <div className="hidden space-y-5 lg:block">
+        <div className="grid grid-cols-12 gap-5">
+          <div className="col-span-5">{heroCard}</div>
+          <div className="col-span-7 flex flex-col gap-5">
+            {accountsCard}
+            {(budgetCard || coupleCard) && (
+              <div className={cn('grid gap-5', budgetCard && coupleCard ? 'grid-cols-2' : 'grid-cols-1')}>
+                {budgetCard}
+                {coupleCard}
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-muted-foreground">Cuentas en pareja</p>
-                <p className="truncate text-sm font-bold">
-                  {from} le debe <span className="tabular text-brand">{formatMoney(tr.amountCents, currency, { compact: true })}</span> a {to}
-                </p>
-              </div>
-              <ChevronRight className="size-4 shrink-0 text-brand" />
-            </Card>
-          </Link>
-        )
-      })()}
-
-      {/* Cuentas con saldo real */}
-      {accounts.length > 0 && (
-        <Card>
-          <CardHeader
-            title="Cuentas"
-            action={
-              <Link to="/cuentas" className="flex items-center text-sm font-semibold text-brand">
-                Gestionar <ChevronRight className="size-4" />
-              </Link>
-            }
-          />
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {accounts.map((acc) => {
-              const bal = calculateAccountBalance(acc, transactions)
-              return (
-                <Link
-                  key={acc.id}
-                  to="/cuentas"
-                  className="rounded-2xl border border-border bg-background/60 p-3 transition hover:border-brand/50"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: acc.color }} />
-                    <p className="truncate text-xs font-semibold text-muted-foreground">{acc.name}</p>
-                  </div>
-                  <p className="tabular mt-1.5 text-base font-bold">
-                    {formatMoney(bal, acc.currency, { compact: true })}
-                  </p>
-                </Link>
-              )
-            })}
+            )}
           </div>
-        </Card>
-      )}
+        </div>
 
-      {/* Próximos vencimientos (gastos fijos pendientes del mes) */}
-      {pendingBills.length > 0 && (
-        <Card>
-          <CardHeader
-            title="Próximos vencimientos"
-            action={
-              <Link to="/fijos" className="flex items-center text-sm font-semibold text-brand">
-                Ver fijos <ChevronRight className="size-4" />
-              </Link>
-            }
-          />
-          <ul className="divide-y divide-border">
-            {pendingBills.map((item) => {
-              const cat = item.rule.category_id ? catMap.get(item.rule.category_id) : undefined
-              const dueText =
-                item.daysUntilDue < 0
-                  ? `Vencido hace ${Math.abs(item.daysUntilDue)} d`
-                  : item.daysUntilDue === 0
-                    ? 'Vence hoy'
-                    : item.daysUntilDue === 1
-                      ? 'Vence mañana'
-                      : `Vence en ${item.daysUntilDue} días`
-              return (
-                <li key={item.rule.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <CategoryIcon icon={cat?.icon ?? 'receipt'} color={cat?.color ?? '#0f766e'} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{item.rule.name}</p>
-                    <p
-                      className={cn(
-                        'flex items-center gap-1 text-xs font-medium',
-                        item.status === 'overdue'
-                          ? 'text-expense'
-                          : item.status === 'due_soon'
-                            ? 'text-warning'
-                            : 'text-muted-foreground',
-                      )}
-                    >
-                      <CalendarClock className="size-3.5" /> {dueText}
-                    </p>
-                  </div>
-                  <Amount cents={item.rule.amount_cents} currency={item.rule.currency} />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={saveTx.isPending}
-                    onClick={() =>
-                      saveTx.mutate({
-                        type: item.rule.type,
-                        amount_cents: item.rule.amount_cents,
-                        currency: item.rule.currency,
-                        occurred_on: today,
-                        account_id: item.rule.account_id,
-                        category_id: item.rule.category_id,
-                        note: item.rule.name,
-                        paid_by: item.rule.paid_by,
-                        split_mode: item.rule.split_mode,
-                        recurring_rule_id: item.rule.id,
-                        recurring_period: monthKey,
-                      })
-                    }
-                  >
-                    Pagar
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-      )}
-
-      {/* Top categorías del mes */}
-      {summary.byCategory.length > 0 && (
-        <Card>
-          <CardHeader
-            title="En qué gastaron"
-            action={
-              <Link to="/reportes" className="flex items-center text-sm font-semibold text-brand">
-                Ver reportes <ChevronRight className="size-4" />
-              </Link>
-            }
-          />
-          <ul className="space-y-3">
-            {summary.byCategory.slice(0, 5).map((item) => (
-              <li key={item.categoryId ?? 'none'} className="flex items-center gap-3">
-                <CategoryIcon icon={item.icon} color={item.color} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-sm font-semibold">{item.name}</p>
-                    <p className="tabular text-sm font-bold">{formatMoney(item.cents, currency, { compact: true })}</p>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
-                    />
-                  </div>
-                </div>
-                <span className="tabular w-9 text-right text-xs font-semibold text-muted-foreground">
-                  {item.percentage}%
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {/* Metas de ahorro */}
-      {goals.length > 0 && (
-        <Card>
-          <CardHeader
-            title="Metas de ahorro"
-            action={
-              <Link to="/metas" className="flex items-center text-sm font-semibold text-brand">
-                Ver metas <ChevronRight className="size-4" />
-              </Link>
-            }
-          />
-          <ul className="space-y-3">
-            {goals.slice(0, 3).map((g) => {
-              const p = calculateGoalProgress(g, today)
-              return (
-                <li key={g.id} className="flex items-center gap-3">
-                  <CategoryIcon icon={g.icon} color={g.color} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-sm font-semibold">{g.name}</p>
-                      <p className="tabular text-xs font-bold text-muted-foreground">{p.percentage}%</p>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${p.percentage}%`, backgroundColor: g.color }}
-                      />
-                    </div>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
-      )}
-
-      {/* Últimos movimientos */}
-      <Card>
-        <CardHeader
-          title="Últimos movimientos"
-          action={
-            recent.length > 0 ? (
-              <Link to="/movimientos" className="flex items-center text-sm font-semibold text-brand">
-                Ver todo <ChevronRight className="size-4" />
-              </Link>
-            ) : undefined
-          }
-        />
-        {recent.length > 0 ? (
-          <div className="divide-y divide-border">
-            {recent.map((tx) => (
-              <TransactionRow
-                key={tx.id}
-                tx={tx}
-                category={tx.category_id ? catMap.get(tx.category_id) : undefined}
-                account={accMap.get(tx.account_id)}
-                toAccount={tx.to_account_id ? accMap.get(tx.to_account_id) : undefined}
-                member={memMap.get(tx.paid_by)}
-                onClick={() => openEditTx(tx)}
-              />
-            ))}
+        <div className="grid grid-cols-12 items-start gap-5">
+          <div className="col-span-7 space-y-5">
+            {recentCard}
+            {upcomingCard}
           </div>
-        ) : (
-          <EmptyState
-            icon={Wallet}
-            title="Sin movimientos este mes"
-            description="Cargá un gasto o un ingreso para empezar a ver tus números reales."
-            action={
-              <Button onClick={openNewTx}>
-                <Plus className="size-4" /> Cargar movimiento
-              </Button>
-            }
-          />
-        )}
-      </Card>
+          <div className="col-span-5 space-y-5">
+            {topCategoriesCard}
+            {goalsCard}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

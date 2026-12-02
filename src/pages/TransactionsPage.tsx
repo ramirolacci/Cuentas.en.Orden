@@ -74,26 +74,59 @@ export function TransactionsPage() {
     <div className="space-y-4 animate-fade-up">
       <PageHeader title="Movimientos" action={<MonthSwitcher date={monthDate} onChange={setMonthDate} />} />
 
-      {/* Buscador */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nota, categoría, cuenta o monto…"
-          className="h-12 w-full rounded-xl border border-border bg-surface pl-12 pr-10 text-[15px] placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch('')}
-            aria-label="Limpiar búsqueda"
-            className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-surface-muted"
+      {/* Buscador y filtros (en desktop se alinean en una barra horizontal) */}
+      <div className="space-y-3 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
+        <div className="relative lg:flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por nota, categoría, cuenta o monto…"
+            className="h-12 w-full rounded-xl border border-border bg-surface pl-12 pr-10 text-[15px] placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:h-11 lg:text-sm"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-surface-muted"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Filtros por cuenta y categoría */}
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0">
+          <select
+            aria-label="Filtrar por cuenta"
+            value={accountFilter}
+            onChange={(e) => setAccountFilter(e.target.value)}
+            className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none lg:h-11 lg:min-w-44"
           >
-            <X className="size-4" />
-          </button>
-        )}
+            <option value="">Todas las cuentas</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filtrar por categoría"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none lg:h-11 lg:min-w-44"
+          >
+            <option value="">Todas las categorías</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Filtros por tipo */}
@@ -113,37 +146,6 @@ export function TransactionsPage() {
             {pill.label}
           </button>
         ))}
-      </div>
-
-      {/* Filtros por cuenta y categoría */}
-      <div className="grid grid-cols-2 gap-2">
-        <select
-          aria-label="Filtrar por cuenta"
-          value={accountFilter}
-          onChange={(e) => setAccountFilter(e.target.value)}
-          className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none"
-        >
-          <option value="">Todas las cuentas</option>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filtrar por categoría"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="h-10 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-foreground focus:border-brand focus:outline-none"
-        >
-          <option value="">Todas las categorías</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
       </div>
 
       {/* Resumen de resultados */}

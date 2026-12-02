@@ -43,7 +43,7 @@ export function CardsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4">
+      <div className="pt-4 md:hidden">
         <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
           <ArrowLeft className="size-4" /> Más
         </Link>

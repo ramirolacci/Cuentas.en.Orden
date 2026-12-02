@@ -139,7 +139,7 @@ export function GoalsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4">
+      <div className="pt-4 md:hidden">
         <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
           <ArrowLeft className="size-4" /> Más
         </Link>
@@ -155,72 +155,74 @@ export function GoalsPage() {
         }
       />
 
-      {/* Patrimonio consolidado */}
-      <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float">
-        <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
-        <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
-          Patrimonio total · Dólar {activeQuote?.label ?? 'MEP'} (${arsPerUsd.toLocaleString('es-AR')})
-        </p>
-        <p className="tabular mt-1 text-3xl font-extrabold tracking-tight">
-          {formatMoney(netWorth.totalInArsCents, 'ARS', { compact: true })}
-        </p>
-        <p className="tabular text-sm font-semibold opacity-90">
-          ≈ {formatMoney(netWorth.totalInUsdCents, 'USD', { compact: true })}
-        </p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
-            <p className="text-xs opacity-85">En pesos (ARS)</p>
-            <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.arsCents, 'ARS', { compact: true })}</p>
-          </div>
-          <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
-            <p className="text-xs opacity-85">En dólares (USD)</p>
-            <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.usdCents, 'USD', { compact: true })}</p>
+      {/* Patrimonio + Cotizaciones lado a lado en escritorio */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:col-span-6">
+          <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
+          <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
+            Patrimonio total · Dólar {activeQuote?.label ?? 'MEP'} (${arsPerUsd.toLocaleString('es-AR')})
+          </p>
+          <p className="tabular mt-1 text-3xl font-extrabold tracking-tight">
+            {formatMoney(netWorth.totalInArsCents, 'ARS', { compact: true })}
+          </p>
+          <p className="tabular text-sm font-semibold opacity-90">
+            ≈ {formatMoney(netWorth.totalInUsdCents, 'USD', { compact: true })}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
+              <p className="text-xs opacity-85">En pesos (ARS)</p>
+              <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.arsCents, 'ARS', { compact: true })}</p>
+            </div>
+            <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
+              <p className="text-xs opacity-85">En dólares (USD)</p>
+              <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.usdCents, 'USD', { compact: true })}</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Cotizaciones del dólar */}
-      <Card>
-        <CardHeader
-          title="Cotizaciones (elegí tu referencia)"
-          action={
-            <button
-              type="button"
-              onClick={() => refetchRates()}
-              disabled={refreshingRates}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
-            >
-              <RefreshCw className={cn('size-3.5', refreshingRates && 'animate-spin')} /> Actualizar
-            </button>
-          }
-        />
-        <div className="grid grid-cols-3 gap-2">
-          {DOLLAR_TYPES.map((t) => {
-            const q = rates?.quotes[t]
-            return (
+        {/* Cotizaciones del dólar */}
+        <Card className="flex flex-col justify-between lg:col-span-6">
+          <CardHeader
+            title="Cotizaciones (elegí tu referencia)"
+            action={
               <button
-                key={t}
                 type="button"
-                onClick={() => setPreferredType(t)}
-                className={cn(
-                  'rounded-2xl border-2 p-3 text-left transition',
-                  preferredType === t
-                    ? 'border-brand bg-brand-soft/40'
-                    : 'border-border bg-background/60 hover:border-brand/40',
-                )}
+                onClick={() => refetchRates()}
+                disabled={refreshingRates}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
               >
-                <p className="text-xs font-bold text-muted-foreground">{q?.label ?? t.toUpperCase()}</p>
-                <p className="tabular mt-1 text-lg font-extrabold">
-                  ${q ? Math.round(q.sell).toLocaleString('es-AR') : '—'}
-                </p>
-                <p className="tabular text-[11px] text-muted-foreground">
-                  Compra ${q ? Math.round(q.buy).toLocaleString('es-AR') : '—'}
-                </p>
+                <RefreshCw className={cn('size-3.5', refreshingRates && 'animate-spin')} /> Actualizar
               </button>
-            )
-          })}
-        </div>
-      </Card>
+            }
+          />
+          <div className="grid grid-cols-3 gap-2">
+            {DOLLAR_TYPES.map((t) => {
+              const q = rates?.quotes[t]
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setPreferredType(t)}
+                  className={cn(
+                    'rounded-2xl border-2 p-3 text-left transition',
+                    preferredType === t
+                      ? 'border-brand bg-brand-soft/40'
+                      : 'border-border bg-background/60 hover:border-brand/40',
+                  )}
+                >
+                  <p className="text-xs font-bold text-muted-foreground">{q?.label ?? t.toUpperCase()}</p>
+                  <p className="tabular mt-1 text-lg font-extrabold">
+                    ${q ? Math.round(q.sell).toLocaleString('es-AR') : '—'}
+                  </p>
+                  <p className="tabular text-[11px] text-muted-foreground">
+                    Compra ${q ? Math.round(q.buy).toLocaleString('es-AR') : '—'}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
+        </Card>
+      </div>
 
       {/* Metas de ahorro */}
       {goalCards.length === 0 ? (
@@ -235,7 +237,7 @@ export function GoalsPage() {
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3 lg:grid-cols-2">
           {goalCards.map(({ goal, percentage, remainingCents, isCompleted, monthsLeft, suggestedMonthlyCents }) => (
             <Card key={goal.id}>
               <div className="flex items-start gap-3">

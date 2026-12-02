@@ -76,7 +76,7 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4">
+      <div className="pt-4 md:hidden">
         <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
           <ArrowLeft className="size-4" /> Más
         </Link>
@@ -164,60 +164,63 @@ export function ReportsPage() {
             </Card>
           )}
 
-          {/* Ingresos vs Gastos */}
-          <Card>
-            <CardHeader title="Ingresos vs. Gastos" />
-            <div className="h-60 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={formatAxis} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    formatter={formatTooltipValue}
-                    contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="income" name="Ingresos" fill="var(--income)" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="expense" name="Gastos" fill="var(--expense)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+          {/* Gráficos principales lado a lado en escritorio */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* Ingresos vs Gastos */}
+            <Card>
+              <CardHeader title="Ingresos vs. Gastos" />
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={formatAxis} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      formatter={formatTooltipValue}
+                      contentStyle={{
+                        backgroundColor: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="income" name="Ingresos" fill="var(--income)" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="expense" name="Gastos" fill="var(--expense)" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
 
-          {/* Evolución del ahorro neto */}
-          <Card>
-            <CardHeader title="Ahorro mensual (saldo neto)" />
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="savingsFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={formatAxis} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    formatter={formatTooltipValue}
-                    contentStyle={{
-                      backgroundColor: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Area type="monotone" dataKey="savings" name="Ahorro neto" stroke="var(--brand)" strokeWidth={2.5} fill="url(#savingsFill)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+            {/* Evolución del ahorro neto */}
+            <Card>
+              <CardHeader title="Ahorro mensual (saldo neto)" />
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trend} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="savingsFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--brand)" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="var(--brand)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={formatAxis} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      formatter={formatTooltipValue}
+                      contentStyle={{
+                        backgroundColor: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Area type="monotone" dataKey="savings" name="Ahorro neto" stroke="var(--brand)" strokeWidth={2.5} fill="url(#savingsFill)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+          </div>
 
           {/* Distribución por categoría (dona) */}
           {monthSummary.byCategory.length > 0 && (
