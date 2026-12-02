@@ -9,7 +9,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useAccounts, useArchiveAccount, useHousehold, useSaveAccount, useTransactions } from '@/hooks/useHouseholdData'
 import { calculateAccountBalance } from '@/lib/finance'
-import { CURRENCIES, formatMoney, parseMoneyInput, type Currency } from '@/lib/money'
+import { CURRENCIES, formatMoney, formatMoneyInputLive, parseMoneyInput, type Currency } from '@/lib/money'
 import { ACCOUNT_TYPE_LABELS, type Account, type AccountType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -72,7 +72,10 @@ export function AccountsPage() {
     setName(acc.name)
     setType(acc.type)
     setCurrency(acc.currency)
-    setInitialBalance((acc.initial_balance_cents / 100).toString().replace('.', ','))
+    const raw = (acc.initial_balance_cents / 100)
+      .toFixed(acc.initial_balance_cents % 100 === 0 ? 0 : 2)
+      .replace('.', ',')
+    setInitialBalance(formatMoneyInputLive(raw, { allowNegative: true }))
     setOwnerId(acc.owner_id ?? '')
     setClosingDay(String(acc.closing_day ?? 25))
     setDueDay(String(acc.due_day ?? 5))
@@ -257,9 +260,10 @@ export function AccountsPage() {
           <Input
             label="Saldo inicial"
             inputMode="decimal"
+            placeholder="Ej: 150.000"
             hint="Con cuánto arrancás esta cuenta hoy (puede ser 0)."
             value={initialBalance}
-            onChange={(e) => setInitialBalance(e.target.value)}
+            onChange={(e) => setInitialBalance(formatMoneyInputLive(e.target.value, { allowNegative: true }))}
           />
 
           <div className="space-y-1.5">

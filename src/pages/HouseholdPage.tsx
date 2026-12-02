@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/lib/auth'
 import { useHousehold, useHouseholdMutations } from '@/hooks/useHouseholdData'
 import { getInitials } from '@/lib/finance'
-import { formatMoney, parseMoneyInput } from '@/lib/money'
+import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type SplitMode } from '@/lib/types'
 
 export function HouseholdPage() {
@@ -146,9 +146,9 @@ export function HouseholdPage() {
                       <div className="flex gap-2">
                         <input
                           value={memberIncomeDraft}
-                          onChange={(e) => setMemberIncomeDraft(e.target.value)}
+                          onChange={(e) => setMemberIncomeDraft(formatMoneyInputLive(e.target.value))}
                           inputMode="decimal"
-                          placeholder="Ingreso mensual ref. (para proporcional)"
+                          placeholder="Ingreso mensual ref. (ej: 1.200.000)"
                           className="h-9 flex-1 rounded-lg border border-border bg-background px-2.5 text-sm"
                         />
                         <Button size="sm" onClick={() => handleSaveMember(m.user_id)}>
@@ -175,7 +175,9 @@ export function HouseholdPage() {
                     onClick={() => {
                       setEditingMemberId(m.user_id)
                       setMemberNameDraft(m.profile.display_name)
-                      setMemberIncomeDraft(m.monthly_income_cents > 0 ? String(m.monthly_income_cents / 100) : '')
+                      setMemberIncomeDraft(
+                        m.monthly_income_cents > 0 ? formatMoneyInputLive(String(m.monthly_income_cents / 100)) : '',
+                      )
                     }}
                   >
                     Editar

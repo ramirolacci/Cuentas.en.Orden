@@ -19,7 +19,7 @@ import {
 import { todayIso } from '@/lib/finance'
 import { calculateGoalProgress, calculateNetWorth } from '@/lib/phase4'
 import { useExchangeRates, useRatesPrefStore, type DollarType } from '@/lib/rates'
-import { CURRENCIES, formatMoney, parseMoneyInput, type Currency } from '@/lib/money'
+import { CURRENCIES, formatMoney, formatMoneyInputLive, parseMoneyInput, type Currency } from '@/lib/money'
 import type { SavingsGoal } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -87,8 +87,10 @@ export function GoalsPage() {
     setEditing(g)
     setName(g.name)
     setCurrency(g.currency)
-    setTargetAmount((g.target_cents / 100).toString().replace('.', ','))
-    setCurrentAmount((g.current_cents / 100).toString().replace('.', ','))
+    const rawTarget = (g.target_cents / 100).toFixed(g.target_cents % 100 === 0 ? 0 : 2).replace('.', ',')
+    const rawCurrent = (g.current_cents / 100).toFixed(g.current_cents % 100 === 0 ? 0 : 2).replace('.', ',')
+    setTargetAmount(formatMoneyInputLive(rawTarget))
+    setCurrentAmount(formatMoneyInputLive(rawCurrent))
     setTargetDate(g.target_date ?? '')
     setIcon(g.icon)
     setColor(g.color)
@@ -314,9 +316,9 @@ export function GoalsPage() {
             <Input
               label="Objetivo"
               inputMode="decimal"
-              placeholder="Ej: 2000"
+              placeholder="Ej: 2.000"
               value={targetAmount}
-              onChange={(e) => setTargetAmount(e.target.value)}
+              onChange={(e) => setTargetAmount(formatMoneyInputLive(e.target.value))}
               required
             />
           </div>
@@ -325,8 +327,9 @@ export function GoalsPage() {
             <Input
               label="Ya ahorrado"
               inputMode="decimal"
+              placeholder="Ej: 500"
               value={currentAmount}
-              onChange={(e) => setCurrentAmount(e.target.value)}
+              onChange={(e) => setCurrentAmount(formatMoneyInputLive(e.target.value))}
             />
             <Input
               label="Fecha objetivo (opcional)"
@@ -403,10 +406,10 @@ export function GoalsPage() {
           <Input
             label={`Monto a sumar (${contribGoal?.currency ?? 'USD'})`}
             inputMode="decimal"
-            hint="Podés usar un monto negativo (ej: -100) para restar."
-            placeholder="Ej: 150"
+            hint="Podés usar un monto negativo (ej: -1.000) para restar."
+            placeholder="Ej: 1.500"
             value={contribAmount}
-            onChange={(e) => setContribAmount(e.target.value)}
+            onChange={(e) => setContribAmount(formatMoneyInputLive(e.target.value, { allowNegative: true }))}
             autoFocus
             required
           />

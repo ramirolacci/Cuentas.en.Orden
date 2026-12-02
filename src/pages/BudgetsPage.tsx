@@ -15,6 +15,7 @@ import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Progress } from '@/components/ui/Progress'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -32,7 +33,7 @@ import {
 } from '@/hooks/useHouseholdData'
 import { getInitials, todayIso, toMonthKey } from '@/lib/finance'
 import { calculateBudgetReport, calculateCoupleBalance, type DebtTransfer } from '@/lib/phase3'
-import { formatMoney, parseMoneyInput } from '@/lib/money'
+import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import type { Budget } from '@/lib/types'
 import { toast } from '@/stores/toast'
 import { cn } from '@/lib/utils'
@@ -60,6 +61,10 @@ export function BudgetsPage() {
 
   const currency = household?.default_currency ?? 'ARS'
   const expenseCategories = useMemo(() => categories.filter((c) => c.kind === 'expense'), [categories])
+  const expenseCategoryOptions = useMemo(
+    () => expenseCategories.map((c) => ({ value: c.id, label: c.name, dotColor: c.color })),
+    [expenseCategories],
+  )
   const memberMap = useMemo(() => new Map(members.map((m) => [m.user_id, m])), [members])
 
   const budgetReport = useMemo(
@@ -101,7 +106,8 @@ export function BudgetsPage() {
   const openEditBudget = (b: Budget) => {
     setEditingBudget(b)
     setCategoryId(b.category_id)
-    setLimitAmount((b.amount_cents / 100).toString().replace('.', ','))
+    const raw = (b.amount_cents / 100).toFixed(b.amount_cents % 100 === 0 ? 0 : 2).replace('.', ',')
+    setLimitAmount(formatMoneyInputLive(raw))
     setError(null)
     setSheetOpen(true)
   }
@@ -458,31 +464,24 @@ export function BudgetsPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editingBudget ? 'Editar límite mensual' : 'Nuevo límite mensual'}
+        panelClassName="md:overflow-visible"
       >
         <form onSubmit={handleSaveBudget} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="bud-cat" className="text-sm font-semibold">Categoría</label>
-            <select
-              id="bud-cat"
-              value={categoryId}
-              disabled={Boolean(editingBudget)}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none disabled:opacity-60"
-            >
-              {expenseCategories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Categoría"
+            required
+            value={categoryId}
+            disabled={Boolean(editingBudget)}
+            onChange={setCategoryId}
+            options={expenseCategoryOptions}
+          />
 
           <Input
             label={`Límite mensual (${currency})`}
             inputMode="decimal"
-            placeholder="Ej: 250000"
+            placeholder="Ej: 25.000"
             value={limitAmount}
-            onChange={(e) => setLimitAmount(e.target.value)}
+            onChange={(e) => setLimitAmount(formatMoneyInputLive(e.target.value))}
             required
           />
 

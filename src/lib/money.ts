@@ -83,20 +83,21 @@ export function parseMoneyInput(input: string): number | null {
  * Formatea en vivo lo que escribe el usuario con separadores de miles argentinos
  * y hasta 2 decimales tras la coma: "1800000" → "1.800.000", "1800000,5" → "1.800.000,5".
  */
-export function formatMoneyInputLive(raw: string): string {
-  // Permitir punto o coma como separador decimal solo si el usuario acaba de tipear una coma
+export function formatMoneyInputLive(raw: string, opts?: { allowNegative?: boolean }): string {
+  const isNeg = Boolean(opts?.allowNegative && raw.trimStart().startsWith('-'))
   const cleaned = raw.replace(/[^\d,]/g, '')
-  if (!cleaned) return ''
+  if (!cleaned) return isNeg ? '-' : ''
 
   const commaIdx = cleaned.indexOf(',')
   const intRaw = (commaIdx >= 0 ? cleaned.slice(0, commaIdx) : cleaned).replace(/^0+(?=\d)/, '')
   const decRaw = commaIdx >= 0 ? cleaned.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2) : null
 
   const intFormatted = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  const prefix = isNeg ? '-' : ''
   if (decRaw !== null) {
-    return `${intFormatted || '0'},${decRaw}`
+    return `${prefix}${intFormatted || '0'},${decRaw}`
   }
-  return intFormatted
+  return `${prefix}${intFormatted}`
 }
 
 /** Suma segura de centavos. */

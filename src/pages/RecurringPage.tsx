@@ -23,7 +23,7 @@ import {
 import { useAuth } from '@/lib/auth'
 import { todayIso, toMonthKey } from '@/lib/finance'
 import { getMonthlyRecurringStatus, type MonthlyRecurringItem } from '@/lib/phase2'
-import { formatMoney, parseMoneyInput } from '@/lib/money'
+import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type RecurringRule, type SplitMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -85,7 +85,8 @@ export function RecurringPage() {
     setEditing(rule)
     setName(rule.name)
     setType(rule.type)
-    setAmount((rule.amount_cents / 100).toString().replace('.', ','))
+    const raw = (rule.amount_cents / 100).toFixed(rule.amount_cents % 100 === 0 ? 0 : 2).replace('.', ',')
+    setAmount(formatMoneyInputLive(raw))
     setDayOfMonth(String(rule.day_of_month))
     setAccountId(rule.account_id)
     setCategoryId(rule.category_id ?? '')
@@ -304,7 +305,14 @@ export function RecurringPage() {
           <Input label="Nombre" placeholder="Ej: Alquiler, Internet, Prepaga" value={name} onChange={(e) => setName(e.target.value)} required />
 
           <div className="grid grid-cols-2 gap-3">
-            <Input label="Monto estimado" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <Input
+              label="Monto estimado"
+              inputMode="decimal"
+              placeholder="Ej: 450.000"
+              value={amount}
+              onChange={(e) => setAmount(formatMoneyInputLive(e.target.value))}
+              required
+            />
             <Input label="Día de vencimiento" type="number" min={1} max={31} value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)} required />
           </div>
 

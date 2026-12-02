@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -10,7 +11,11 @@ interface SheetProps {
   panelClassName?: string
 }
 
-/** Panel inferior deslizable (bottom sheet) en móvil; modal centrado en escritorio. */
+/**
+ * Panel inferior deslizable (bottom sheet) en móvil; modal centrado en escritorio.
+ * Se monta con createPortal en document.body para cubrir siempre el 100% de la pantalla
+ * (sin quedar atrapado por contenedores con transform/animation).
+ */
 export function Sheet({ open, onClose, title, children, panelClassName }: SheetProps) {
   useEffect(() => {
     if (!open) return
@@ -23,7 +28,7 @@ export function Sheet({ open, onClose, title, children, panelClassName }: SheetP
     }
   }, [open, onClose])
 
-  return (
+  return createPortal(
     <div className={cn('fixed inset-0 z-50', !open && 'pointer-events-none')} aria-hidden={!open}>
       <div
         className={cn('absolute inset-0 bg-black/40 transition-opacity duration-300', open ? 'opacity-100' : 'opacity-0')}
@@ -40,7 +45,7 @@ export function Sheet({ open, onClose, title, children, panelClassName }: SheetP
           panelClassName,
         )}
       >
-        <div className="sticky top-0 z-10 bg-surface px-5 pt-3 pb-2">
+        <div className="sticky top-0 z-10 rounded-t-3xl bg-surface px-5 pt-3 pb-2">
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border md:hidden" />
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold">{title}</h2>
@@ -51,6 +56,7 @@ export function Sheet({ open, onClose, title, children, panelClassName }: SheetP
         </div>
         <div className="px-5 pb-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
