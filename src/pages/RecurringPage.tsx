@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ArrowLeft, CalendarClock, CheckCircle2, Plus, Repeat } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CheckCircle2, Plus, Repeat, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -388,12 +388,13 @@ export function RecurringPage() {
                 type="button"
                 variant="outline"
                 size="lg"
+                aria-label="Eliminar gasto fijo"
                 onClick={async () => {
                   await archiveRule.mutateAsync(editing.id)
                   setSheetOpen(false)
                 }}
               >
-                <Archive className="size-4" />
+                <Trash2 className="size-5" />
               </Button>
             )}
             <Button type="submit" block size="lg" disabled={saveRule.isPending}>

@@ -20,9 +20,11 @@ import { cn } from '@/lib/utils'
 interface DatePickerProps {
   label?: string
   required?: boolean
-  /** Formato ISO "YYYY-MM-DD" */
+  /** Formato ISO "YYYY-MM-DD" o vacío "" si es opcional */
   value: string
   onChange: (isoDate: string) => void
+  placeholder?: string
+  clearable?: boolean
   openUp?: boolean
   className?: string
 }
@@ -32,15 +34,24 @@ const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 /**
  * Selector de fecha con calendario desplegable estilizado según la paleta de la app.
  */
-export function DatePicker({ label, required = false, value, onChange, openUp = false, className }: DatePickerProps) {
+export function DatePicker({
+  label,
+  required = false,
+  value,
+  onChange,
+  placeholder = 'Elegir fecha',
+  clearable = false,
+  openUp = false,
+  className,
+}: DatePickerProps) {
   const [open, setOpen] = useState(false)
-  const selectedDate = useMemo(() => (value ? parseISO(value) : new Date()), [value])
-  const [viewMonth, setViewMonth] = useState<Date>(() => selectedDate)
+  const selectedDate = useMemo(() => (value ? parseISO(value) : null), [value])
+  const [viewMonth, setViewMonth] = useState<Date>(() => selectedDate ?? new Date())
   const rootRef = useRef<HTMLDivElement>(null)
   const id = useId()
 
   useEffect(() => {
-    if (open) setViewMonth(selectedDate)
+    if (open) setViewMonth(selectedDate ?? new Date())
   }, [open, selectedDate])
 
   useEffect(() => {
@@ -91,7 +102,9 @@ export function DatePicker({ label, required = false, value, onChange, openUp = 
             open && 'border-brand ring-2 ring-brand/20',
           )}
         >
-          <span className="tabular">{format(selectedDate, 'dd/MM/yyyy')}</span>
+          <span className={cn('tabular', !selectedDate && 'text-muted-foreground')}>
+            {selectedDate ? format(selectedDate, 'dd/MM/yyyy') : placeholder}
+          </span>
           <Calendar className={cn('size-4 shrink-0', open ? 'text-brand' : 'text-muted-foreground')} />
         </button>
 
@@ -140,7 +153,7 @@ export function DatePicker({ label, required = false, value, onChange, openUp = 
           <div className="grid grid-cols-7 gap-1">
             {days.map((day) => {
               const inMonth = isSameMonth(day, viewMonth)
-              const selected = isSameDay(day, selectedDate)
+              const selected = selectedDate ? isSameDay(day, selectedDate) : false
               const today = isToday(day)
               return (
                 <button
@@ -161,18 +174,32 @@ export function DatePicker({ label, required = false, value, onChange, openUp = 
             })}
           </div>
 
-          {/* Pie rápido: Hoy */}
+          {/* Pie rápido: Hoy / Quitar */}
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
             <span className="text-[11px] text-muted-foreground capitalize">
-              {format(selectedDate, "EEE d 'de' MMM", { locale: es })}
+              {selectedDate ? format(selectedDate, "EEE d 'de' MMM", { locale: es }) : 'Sin fecha'}
             </span>
-            <button
-              type="button"
-              onClick={() => selectDay(new Date())}
-              className="rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand transition hover:bg-brand hover:text-brand-foreground"
-            >
-              Hoy
-            </button>
+            <div className="flex items-center gap-1.5">
+              {clearable && value && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange('')
+                    setOpen(false)
+                  }}
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-muted-foreground transition hover:bg-surface-muted hover:text-foreground"
+                >
+                  Quitar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => selectDay(new Date())}
+                className="rounded-lg bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand transition hover:bg-brand hover:text-brand-foreground"
+              >
+                Hoy
+              </button>
+            </div>
           </div>
         </div>
         )}

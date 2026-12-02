@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ArrowLeft, Plus } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -178,8 +178,15 @@ export function CategoriesPage() {
 
           <div className="flex gap-2 pt-1">
             {editing && (
-              <Button type="button" variant="outline" size="lg" onClick={handleArchive} disabled={archiveCategory.isPending}>
-                <Archive className="size-4" />
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                aria-label="Eliminar categoría"
+                onClick={handleArchive}
+                disabled={archiveCategory.isPending}
+              >
+                <Trash2 className="size-5" />
               </Button>
             )}
             <Button type="submit" block size="lg" disabled={saveCategory.isPending}>

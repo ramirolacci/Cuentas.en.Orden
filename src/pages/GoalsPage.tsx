@@ -1,13 +1,16 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ArrowLeft, CheckCircle2, PiggyBank, Plus, RefreshCw, Target } from 'lucide-react'
+import { ArrowLeft, CalendarClock, CheckCircle2, Pencil, PiggyBank, Plus, RefreshCw, Target, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { toast } from '@/stores/toast'
 import {
   useAccounts,
   useArchiveSavingsGoal,
@@ -52,6 +55,11 @@ export function GoalsPage() {
   const goalCards = useMemo(
     () => goals.map((g) => calculateGoalProgress(g, today)),
     [goals, today],
+  )
+
+  const currencyOptions = useMemo(
+    () => CURRENCIES.map((c) => ({ value: c, label: c === 'USD' ? 'USD — Dólares' : 'ARS — Pesos' })),
+    [],
   )
 
   // Sheet crear/editar meta
@@ -189,7 +197,10 @@ export function GoalsPage() {
             action={
               <button
                 type="button"
-                onClick={() => refetchRates()}
+                onClick={async () => {
+                  await refetchRates()
+                  toast.success('Cotizaciones actualizadas')
+                }}
                 disabled={refreshingRates}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand"
               >
@@ -240,79 +251,100 @@ export function GoalsPage() {
         />
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {goalCards.map(({ goal, percentage, remainingCents, isCompleted, monthsLeft, suggestedMonthlyCents }) => (
-            <Card key={goal.id}>
-              <div className="flex items-start gap-3">
-                <button type="button" onClick={() => openEdit(goal)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                  <CategoryIcon icon={goal.icon} color={goal.color} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate font-bold">{goal.name}</p>
-                      {isCompleted && <CheckCircle2 className="size-4 shrink-0 text-income" />}
+          {goalCards.map(({ goal, percentage, remainingCents, isCompleted, monthsLeft, suggestedMonthlyCents }) => {
+            const isExpired = Boolean(!isCompleted && goal.target_date && goal.target_date < today)
+            return (
+              <Card key={goal.id}>
+                <div className="flex items-start gap-3">
+                  <button type="button" onClick={() => openEdit(goal)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <CategoryIcon icon={goal.icon} color={goal.color} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate font-bold">{goal.name}</p>
+                        {isCompleted && <CheckCircle2 className="size-4 shrink-0 text-income" />}
+                      </div>
+                      <p className="tabular text-xs text-muted-foreground">
+                        {formatMoney(goal.current_cents, goal.currency, { compact: true })} de{' '}
+                        {formatMoney(goal.target_cents, goal.currency, { compact: true })}
+                      </p>
                     </div>
-                    <p className="tabular text-xs text-muted-foreground">
-                      {formatMoney(goal.current_cents, goal.currency, { compact: true })} de{' '}
-                      {formatMoney(goal.target_cents, goal.currency, { compact: true })}
-                    </p>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Editar ${goal.name}`}
+                      onClick={() => openEdit(goal)}
+                      className="px-2.5"
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setContribGoal(goal)
+                        setContribAmount('')
+                      }}
+                    >
+                      <PiggyBank className="size-4" /> Aportar
+                    </Button>
                   </div>
-                </button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setContribGoal(goal)
-                    setContribAmount('')
-                  }}
-                >
-                  <PiggyBank className="size-4" /> Aportar
-                </Button>
-              </div>
+                </div>
 
-              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${percentage}%`, backgroundColor: isCompleted ? 'var(--income)' : goal.color }}
-                />
-              </div>
+                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${percentage}%`, backgroundColor: isCompleted ? 'var(--income)' : goal.color }}
+                  />
+                </div>
 
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="tabular font-bold">{percentage}% completado</span>
-                {isCompleted ? (
-                  <span className="font-semibold text-income">¡Meta alcanzada! 🎉</span>
-                ) : suggestedMonthlyCents && monthsLeft ? (
-                  <span className="tabular text-muted-foreground">
-                    Sugerido: <strong>{formatMoney(suggestedMonthlyCents, goal.currency, { compact: true })}/mes</strong> ({monthsLeft} m)
-                  </span>
-                ) : (
-                  <span className="tabular text-muted-foreground">
-                    Faltan {formatMoney(remainingCents, goal.currency, { compact: true })}
-                  </span>
-                )}
-              </div>
-            </Card>
-          ))}
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="tabular font-bold">{percentage}% completado</span>
+                  {isCompleted ? (
+                    <span className="font-semibold text-income">¡Meta alcanzada! 🎉</span>
+                  ) : isExpired ? (
+                    <button
+                      type="button"
+                      onClick={() => openEdit(goal)}
+                      className="inline-flex items-center gap-1 font-semibold text-warning hover:underline"
+                    >
+                      <CalendarClock className="size-3.5" /> Fecha vencida · Posponer meta
+                    </button>
+                  ) : suggestedMonthlyCents && monthsLeft ? (
+                    <span className="tabular text-muted-foreground">
+                      Sugerido: <strong>{formatMoney(suggestedMonthlyCents, goal.currency, { compact: true })}/mes</strong> ({monthsLeft} m)
+                    </span>
+                  ) : (
+                    <span className="tabular text-muted-foreground">
+                      Faltan {formatMoney(remainingCents, goal.currency, { compact: true })}
+                    </span>
+                  )}
+                </div>
+              </Card>
+            )
+          })}
         </div>
       )}
 
       {/* Sheet crear/editar meta */}
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? 'Editar meta' : 'Nueva meta de ahorro'}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Editar meta' : 'Nueva meta de ahorro'}
+        panelClassName="md:overflow-visible"
+      >
         <form onSubmit={handleSave} className="space-y-4">
           <Input label="Nombre" placeholder="Ej: Vacaciones, Fondo de emergencia" value={name} onChange={(e) => setName(e.target.value)} required />
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label htmlFor="goal-cur" className="text-sm font-semibold">Moneda</label>
-              <select
-                id="goal-cur"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value as Currency)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+            <Select
+              label="Moneda"
+              required
+              value={currency}
+              onChange={(v) => setCurrency(v as Currency)}
+              options={currencyOptions}
+            />
             <Input
               label="Objetivo"
               inputMode="decimal"
@@ -331,11 +363,13 @@ export function GoalsPage() {
               value={currentAmount}
               onChange={(e) => setCurrentAmount(formatMoneyInputLive(e.target.value))}
             />
-            <Input
+            <DatePicker
               label="Fecha objetivo (opcional)"
-              type="date"
               value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
+              onChange={setTargetDate}
+              placeholder="Sin fecha"
+              clearable
+              openUp
             />
           </div>
 
@@ -381,12 +415,13 @@ export function GoalsPage() {
                 type="button"
                 variant="outline"
                 size="lg"
+                aria-label="Eliminar meta"
                 onClick={async () => {
                   await archiveGoal.mutateAsync(editing.id)
                   setSheetOpen(false)
                 }}
               >
-                <Archive className="size-4" />
+                <Trash2 className="size-5" />
               </Button>
             )}
             <Button type="submit" block size="lg" disabled={saveGoal.isPending}>
