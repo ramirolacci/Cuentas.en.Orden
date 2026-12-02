@@ -13,8 +13,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({ label, error, h
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="text-sm font-semibold">
+        <label htmlFor={inputId} className="block text-sm font-semibold">
           {label}
+          {props.required && <span className="ml-0.5 text-expense" aria-hidden="true">*</span>}
         </label>
       )}
       <input

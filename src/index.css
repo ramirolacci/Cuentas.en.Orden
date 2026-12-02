@@ -121,6 +121,16 @@
   select:disabled {
     cursor: not-allowed;
   }
+  /* Oculta flechas nativas de inputs numéricos */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 }
 
 /* Áreas seguras (notch / barra de gestos en móviles) */

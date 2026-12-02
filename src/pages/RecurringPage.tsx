@@ -6,6 +6,7 @@ import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
@@ -143,6 +144,22 @@ export function RecurringPage() {
   }
 
   const filteredCats = categories.filter((c) => c.kind === type)
+  const categoryOptions = useMemo(
+    () => filteredCats.map((c) => ({ value: c.id, label: c.name, dotColor: c.color })),
+    [filteredCats],
+  )
+  const accountOptions = useMemo(
+    () => accounts.map((a) => ({ value: a.id, label: a.name, sublabel: a.currency, dotColor: a.color })),
+    [accounts],
+  )
+  const memberOptions = useMemo(
+    () => members.map((m) => ({ value: m.user_id, label: m.profile.display_name, dotColor: m.profile.avatar_color })),
+    [members],
+  )
+  const splitOptions = useMemo(
+    () => (['equal', 'proportional', 'personal'] as const).map((m) => ({ value: m, label: SPLIT_MODE_LABELS[m] })),
+    [],
+  )
 
   return (
     <div className="space-y-4 animate-fade-up">
@@ -281,7 +298,12 @@ export function RecurringPage() {
         </>
       )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? 'Editar gasto fijo' : 'Nuevo gasto fijo'}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Editar gasto fijo' : 'Nuevo gasto fijo'}
+        panelClassName="md:overflow-visible"
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
             {(['expense', 'income'] as const).map((t) => (
@@ -302,7 +324,13 @@ export function RecurringPage() {
             ))}
           </div>
 
-          <Input label="Nombre" placeholder="Ej: Alquiler, Internet, Prepaga" value={name} onChange={(e) => setName(e.target.value)} required />
+          <Input
+            label="Nombre"
+            placeholder={type === 'expense' ? 'Ej: Alquiler, Internet, Prepaga' : 'Ej: Sueldo, Alquiler cobrado'}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <Input
@@ -313,67 +341,41 @@ export function RecurringPage() {
               onChange={(e) => setAmount(formatMoneyInputLive(e.target.value))}
               required
             />
-            <Input label="Día de vencimiento" type="number" min={1} max={31} value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)} required />
+            <Input
+              label={type === 'expense' ? 'Día de vencimiento' : 'Día de cobro'}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={31}
+              placeholder="1 a 31"
+              value={dayOfMonth}
+              onChange={(e) => setDayOfMonth(e.target.value)}
+              required
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label htmlFor="rec-cat" className="text-sm font-semibold">Categoría</label>
-              <select
-                id="rec-cat"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                {filteredCats.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="rec-acc" className="text-sm font-semibold">Cuenta</label>
-              <select
-                id="rec-acc"
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>{a.name}</option>
-                ))}
-              </select>
-            </div>
+            <Select label="Categoría" required value={categoryId} onChange={setCategoryId} options={categoryOptions} />
+            <Select label="Cuenta" required value={accountId} onChange={setAccountId} options={accountOptions} />
           </div>
 
           {members.length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label htmlFor="rec-paidby" className="text-sm font-semibold">Quién paga</label>
-                <select
-                  id="rec-paidby"
-                  value={paidBy}
-                  onChange={(e) => setPaidBy(e.target.value)}
-                  className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-                >
-                  {members.map((m) => (
-                    <option key={m.user_id} value={m.user_id}>{m.profile.display_name}</option>
-                  ))}
-                </select>
-              </div>
+            <div className={cn('grid gap-3', type === 'expense' ? 'grid-cols-2' : 'grid-cols-1')}>
+              <Select
+                label={type === 'expense' ? 'Quién paga' : 'Quién recibe'}
+                required
+                value={paidBy}
+                onChange={setPaidBy}
+                options={memberOptions}
+              />
               {type === 'expense' && (
-                <div className="space-y-1.5">
-                  <label htmlFor="rec-split" className="text-sm font-semibold">División</label>
-                  <select
-                    id="rec-split"
-                    value={splitMode}
-                    onChange={(e) => setSplitMode(e.target.value as SplitMode)}
-                    className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-                  >
-                    {(['equal', 'proportional', 'personal'] as const).map((m) => (
-                      <option key={m} value={m}>{SPLIT_MODE_LABELS[m]}</option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  label="División"
+                  required
+                  value={splitMode}
+                  onChange={(v) => setSplitMode(v as SplitMode)}
+                  options={splitOptions}
+                />
               )}
             </div>
           )}
