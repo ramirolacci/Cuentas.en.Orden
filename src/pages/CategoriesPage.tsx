@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { useArchiveCategory, useCategories, useHousehold, useSaveCategory } from '@/hooks/useHouseholdData'
@@ -17,6 +18,11 @@ const COLORS = [
   '#dc2626', '#7c3aed', '#ea580c', '#db2777', '#0891b2',
 ]
 const ICON_KEYS = Object.keys(CATEGORY_ICONS)
+const BUDGET_GROUP_OPTIONS = [
+  { value: 'needs', label: 'Necesidades (50%)', dotColor: '#1d5c63' },
+  { value: 'wants', label: 'Deseos (30%)', dotColor: '#1d6fa5' },
+  { value: 'savings', label: 'Ahorro (20%)', dotColor: '#0f7a56' },
+]
 
 export function CategoriesPage() {
   const { data: householdData } = useHousehold()
@@ -122,24 +128,23 @@ export function CategoriesPage() {
         ))}
       </Card>
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? 'Editar categoría' : 'Nueva categoría'}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Editar categoría' : 'Nueva categoría'}
+        panelClassName="md:overflow-visible"
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Nombre" placeholder="Ej: Gimnasio, Farmacia…" value={name} onChange={(e) => setName(e.target.value)} required />
 
           {(editing?.kind ?? tab) === 'expense' && (
-            <div className="space-y-1.5">
-              <label htmlFor="cat-group" className="text-sm font-semibold">Grupo (regla 50/30/20)</label>
-              <select
-                id="cat-group"
-                value={budgetGroup}
-                onChange={(e) => setBudgetGroup(e.target.value as BudgetGroup)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                <option value="needs">Necesidades (50%)</option>
-                <option value="wants">Deseos (30%)</option>
-                <option value="savings">Ahorro (20%)</option>
-              </select>
-            </div>
+            <Select
+              label="Grupo (regla 50/30/20)"
+              required
+              value={budgetGroup}
+              onChange={(v) => setBudgetGroup(v as BudgetGroup)}
+              options={BUDGET_GROUP_OPTIONS}
+            />
           )}
 
           <div>

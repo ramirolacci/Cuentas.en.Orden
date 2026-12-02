@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { useAuth } from '@/lib/auth'
 import { useHousehold, useHouseholdMutations } from '@/hooks/useHouseholdData'
 import { getInitials } from '@/lib/finance'
@@ -96,21 +97,15 @@ export function HouseholdPage() {
         <form onSubmit={handleSaveHousehold} className="space-y-4">
           <Input label="Nombre del hogar" value={name} onChange={(e) => setName(e.target.value)} />
 
-          <div className="space-y-1.5">
-            <label htmlFor="hh-split" className="text-sm font-semibold">División por defecto</label>
-            <select
-              id="hh-split"
-              value={splitMode}
-              onChange={(e) => setSplitMode(e.target.value as SplitMode)}
-              className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-            >
-              {(['equal', 'proportional', 'personal'] as const).map((m) => (
-                <option key={m} value={m}>
-                  {SPLIT_MODE_LABELS[m]}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="División por defecto"
+            value={splitMode}
+            onChange={(v) => setSplitMode(v as SplitMode)}
+            options={(['equal', 'proportional', 'personal'] as const).map((m) => ({
+              value: m,
+              label: SPLIT_MODE_LABELS[m],
+            }))}
+          />
 
           <Button type="submit" disabled={update.isPending}>
             {savedMsg ? '¡Guardado!' : update.isPending ? 'Guardando…' : 'Guardar cambios'}
