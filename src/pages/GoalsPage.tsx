@@ -157,7 +157,7 @@ export function GoalsPage() {
 
       {/* Patrimonio consolidado */}
       <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float">
-        <div className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10" />
+        <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
         <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
           Patrimonio total · Dólar {activeQuote?.label ?? 'MEP'} (${arsPerUsd.toLocaleString('es-AR')})
         </p>

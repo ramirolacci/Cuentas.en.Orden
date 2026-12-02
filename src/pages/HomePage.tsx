@@ -100,8 +100,8 @@ export function HomePage() {
 
       {/* Tarjeta principal del mes */}
       <div className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float">
-        <div className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10" />
-        <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/5" />
+        <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
+        <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
         <p className="text-sm font-medium capitalize opacity-85">{monthLabel} · Saldo del mes</p>
         <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">
           {formatMoney(summary.netCents, currency, { compact: true })}

@@ -7,10 +7,10 @@ interface ProgressProps {
   label?: string
 }
 
-/** Barra de progreso de presupuesto: verde → ámbar (80%) → rojo (100%). */
+/** Barra de progreso de presupuesto: Pine Teal → Sunflower (80%) → rojo (100%). */
 export function Progress({ value, max, className, label }: ProgressProps) {
   const pct = max > 0 ? (value / max) * 100 : 0
-  const color = pct >= 100 ? 'bg-expense' : pct >= 80 ? 'bg-warning' : 'bg-brand'
+  const color = pct >= 100 ? 'bg-expense' : pct >= 80 ? 'bg-accent' : 'bg-brand'
   return (
     <div
       role="progressbar"

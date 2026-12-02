@@ -12,7 +12,7 @@ export async function initNativeBridge() {
     const isDark = document.documentElement.classList.contains('dark')
     await StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light })
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: isDark ? '#0c0f0f' : '#0f766e' })
+      await StatusBar.setBackgroundColor({ color: isDark ? '#0c0f0f' : '#1d5c63' })
     }
     await SplashScreen.hide({ fadeOutDuration: 250 })
   } catch {

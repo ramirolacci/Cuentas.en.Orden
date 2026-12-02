@@ -23,9 +23,9 @@ export function AppShell() {
         <Logo />
         <button
           onClick={openNewTx}
-          className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-brand font-semibold text-brand-foreground shadow-float transition hover:bg-brand-hover active:scale-[0.98]"
+          className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-accent font-bold text-accent-foreground shadow-accent transition hover:bg-accent-hover active:scale-[0.98]"
         >
-          <Plus className="size-5" /> Nuevo movimiento
+          <Plus className="size-5" strokeWidth={2.5} /> Nuevo movimiento
         </button>
         <nav className="mt-6 space-y-1">
           {NAV.map(({ to, label, icon: Icon, ...rest }) => (
@@ -64,9 +64,9 @@ export function AppShell() {
             <button
               onClick={openNewTx}
               aria-label="Nuevo movimiento"
-              className="-mt-8 grid size-15 place-items-center rounded-full bg-brand text-brand-foreground shadow-float ring-4 ring-background transition active:scale-90"
+              className="-mt-8 grid size-15 place-items-center rounded-full bg-accent text-accent-foreground shadow-accent ring-4 ring-background transition hover:bg-accent-hover active:scale-90"
             >
-              <Plus className="size-7" strokeWidth={2.5} />
+              <Plus className="size-7" strokeWidth={2.75} />
             </button>
           </div>
           {NAV.slice(2).map((item) => (
