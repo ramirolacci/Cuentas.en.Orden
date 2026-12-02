@@ -5,15 +5,21 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { AccountAvatar } from '@/components/AccountAvatar'
 import { useAccounts, useArchiveAccount, useHousehold, useSaveAccount, useTransactions } from '@/hooks/useHouseholdData'
 import { calculateAccountBalance } from '@/lib/finance'
+import { getInstitutionFromIcon, INSTITUTIONS, toBrandIcon, type Institution } from '@/lib/institutions'
 import { CURRENCIES, formatMoney, formatMoneyInputLive, parseMoneyInput, type Currency } from '@/lib/money'
 import { ACCOUNT_TYPE_LABELS, type Account, type AccountType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const COLORS = ['#0f766e', '#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#db2777', '#475569', '#ca8a04']
+const COLORS = [
+  '#1d5c63', '#009EE3', '#FF5A00', '#EC0000', '#004481',
+  '#6C47FF', '#007A3D', '#E6324B', '#f7b538', '#475569',
+]
 
 export function AccountsPage() {
   const { data: householdData } = useHousehold()
@@ -35,7 +41,30 @@ export function AccountsPage() {
   const [closingDay, setClosingDay] = useState('25')
   const [dueDay, setDueDay] = useState('5')
   const [color, setColor] = useState(COLORS[0]!)
+  const [icon, setIcon] = useState<string>('wallet')
   const [error, setError] = useState<string | null>(null)
+
+  const typeOptions = useMemo(
+    () => (Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]).map((t) => ({ value: t, label: ACCOUNT_TYPE_LABELS[t] })),
+    [],
+  )
+
+  const currencyOptions = useMemo(
+    () => CURRENCIES.map((c) => ({ value: c, label: c === 'ARS' ? 'ARS — Pesos' : 'USD — Dólares' })),
+    [],
+  )
+
+  const ownerOptions = useMemo(
+    () => [
+      { value: '', label: 'Compartida (ambos)' },
+      ...members.map((m) => ({
+        value: m.user_id,
+        label: `Solo de ${m.profile.display_name}`,
+        dotColor: m.profile.avatar_color,
+      })),
+    ],
+    [members],
+  )
 
   const balances = useMemo(() => {
     const map = new Map<string, number>()
@@ -63,6 +92,7 @@ export function AccountsPage() {
     setClosingDay('25')
     setDueDay('5')
     setColor(COLORS[0]!)
+    setIcon('wallet')
     setError(null)
     setSheetOpen(true)
   }
@@ -80,8 +110,23 @@ export function AccountsPage() {
     setClosingDay(String(acc.closing_day ?? 25))
     setDueDay(String(acc.due_day ?? 5))
     setColor(acc.color)
+    setIcon(acc.icon || 'wallet')
     setError(null)
     setSheetOpen(true)
+  }
+
+  const handleSelectInstitution = (inst: Institution) => {
+    const brandIcon = toBrandIcon(inst.id)
+    if (icon === brandIcon) {
+      setIcon('wallet')
+      return
+    }
+    setIcon(brandIcon)
+    setColor(inst.color)
+    setType(inst.defaultType)
+    if (!editing || !name.trim() || INSTITUTIONS.some((i) => i.name === name)) {
+      setName(inst.name)
+    }
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -109,7 +154,7 @@ export function AccountsPage() {
         closing_day: parsedClosing,
         due_day: parsedDue,
         color,
-        icon: 'wallet',
+        icon,
       })
       setSheetOpen(false)
     } catch (err) {
@@ -168,12 +213,7 @@ export function AccountsPage() {
                 onClick={() => openEdit(acc)}
                 className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-surface-muted"
               >
-                <div
-                  className="grid size-11 shrink-0 place-items-center rounded-2xl text-white"
-                  style={{ backgroundColor: acc.color }}
-                >
-                  <Wallet className="size-5" />
-                </div>
+                <AccountAvatar icon={acc.icon} color={acc.color} type={acc.type} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{acc.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -200,40 +240,65 @@ export function AccountsPage() {
         />
       )}
 
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={editing ? 'Editar cuenta' : 'Nueva cuenta'}>
+      <Sheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        title={editing ? 'Editar cuenta' : 'Nueva cuenta'}
+        panelClassName="md:overflow-visible"
+      >
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Selector rápido de banco o billetera */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-sm font-semibold">Banco o billetera (opcional)</p>
+              {getInstitutionFromIcon(icon) && (
+                <button
+                  type="button"
+                  onClick={() => setIcon('wallet')}
+                  className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  Quitar logo
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {INSTITUTIONS.map((inst) => {
+                const selected = icon === toBrandIcon(inst.id)
+                return (
+                  <button
+                    key={inst.id}
+                    type="button"
+                    onClick={() => handleSelectInstitution(inst)}
+                    className={cn(
+                      'flex shrink-0 flex-col items-center gap-1 rounded-2xl border-2 px-2.5 py-2 transition active:scale-95',
+                      selected ? 'border-brand bg-brand-soft/50' : 'border-transparent bg-background/60 hover:bg-surface-muted',
+                    )}
+                  >
+                    <AccountAvatar icon={toBrandIcon(inst.id)} color={inst.color} type={inst.defaultType} size="sm" />
+                    <span className="max-w-16 truncate text-[10px] font-semibold">{inst.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           <Input label="Nombre" placeholder="Ej: Mercado Pago, Galicia, Efectivo" value={name} onChange={(e) => setName(e.target.value)} required />
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label htmlFor="acc-type" className="text-sm font-semibold">Tipo</label>
-              <select
-                id="acc-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as AccountType)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                {(Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[]).map((t) => (
-                  <option key={t} value={t}>
-                    {ACCOUNT_TYPE_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="acc-cur" className="text-sm font-semibold">Moneda</label>
-              <select
-                id="acc-cur"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value as Currency)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+            <Select
+              label="Tipo"
+              required
+              value={type}
+              onChange={(v) => setType(v as AccountType)}
+              options={typeOptions}
+            />
+            <Select
+              label="Moneda"
+              required
+              value={currency}
+              onChange={(v) => setCurrency(v as Currency)}
+              options={currencyOptions}
+            />
           </div>
 
           {type === 'credit_card' && (
@@ -241,18 +306,22 @@ export function AccountsPage() {
               <Input
                 label="Día de cierre"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={31}
                 value={closingDay}
                 onChange={(e) => setClosingDay(e.target.value)}
+                required
               />
               <Input
                 label="Día de vencimiento"
                 type="number"
+                inputMode="numeric"
                 min={1}
                 max={31}
                 value={dueDay}
                 onChange={(e) => setDueDay(e.target.value)}
+                required
               />
             </div>
           )}
@@ -266,22 +335,7 @@ export function AccountsPage() {
             onChange={(e) => setInitialBalance(formatMoneyInputLive(e.target.value, { allowNegative: true }))}
           />
 
-          <div className="space-y-1.5">
-            <label htmlFor="acc-owner" className="text-sm font-semibold">Titular</label>
-            <select
-              id="acc-owner"
-              value={ownerId}
-              onChange={(e) => setOwnerId(e.target.value)}
-              className="h-12 w-full rounded-xl border border-border bg-surface px-3 text-sm font-medium focus:border-brand focus:outline-none"
-            >
-              <option value="">Compartida (ambos)</option>
-              {members.map((m) => (
-                <option key={m.user_id} value={m.user_id}>
-                  Solo de {m.profile.display_name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select label="Titular" required value={ownerId} onChange={setOwnerId} options={ownerOptions} />
 
           <div>
             <p className="mb-2 text-sm font-semibold">Color</p>

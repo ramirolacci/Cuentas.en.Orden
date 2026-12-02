@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Progress } from '@/components/ui/Progress'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
+import { AccountAvatar } from '@/components/AccountAvatar'
 import { Amount } from '@/components/ui/Amount'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import {
@@ -170,7 +171,7 @@ export function HomePage() {
               className="rounded-2xl border border-border bg-background/60 p-3 transition hover:border-brand/50"
             >
               <div className="flex items-center gap-2">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: acc.color }} />
+                <AccountAvatar icon={acc.icon} color={acc.color} type={acc.type} size="sm" />
                 <p className="truncate text-xs font-semibold text-muted-foreground">{acc.name}</p>
               </div>
               <p className="tabular mt-1.5 text-base font-bold">
