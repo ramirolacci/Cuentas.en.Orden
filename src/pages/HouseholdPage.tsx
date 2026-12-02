@@ -210,7 +210,7 @@ export function HouseholdPage() {
       </Card>
 
       {!isLocalMode && (
-        <Button variant="outline" block onClick={signOut}>
+        <Button variant="outline" block onClick={signOut} className="md:hidden">
           <LogOut className="size-4" /> Cerrar sesión
         </Button>
       )}

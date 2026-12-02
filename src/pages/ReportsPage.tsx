@@ -293,7 +293,9 @@ export function ReportsPage() {
                 <tbody className="divide-y divide-border tabular">
                   {[...trend].reverse().map((row) => (
                     <tr key={row.monthKey}>
-                      <td className="py-2.5 font-semibold">{row.monthKey}</td>
+                      <td className="py-2.5 font-semibold">
+                        {row.label} {row.monthKey.slice(0, 4)}
+                      </td>
                       <td className="py-2.5 text-right text-income">{formatMoney(row.incomeCents, currency, { compact: true })}</td>
                       <td className="py-2.5 text-right">{formatMoney(row.expenseCents, currency, { compact: true })}</td>
                       <td className={cn('py-2.5 text-right font-bold', row.savingsCents < 0 ? 'text-expense' : 'text-brand')}>
