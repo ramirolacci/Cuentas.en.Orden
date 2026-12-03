@@ -24,6 +24,7 @@ import { OfflineBanner } from '@/components/pwa/PwaStatus'
 import { Toaster } from '@/components/ui/Toaster'
 import { useAuth } from '@/lib/auth'
 import { usePageMotion } from '@/lib/motion'
+import { APP_VERSION } from '@/lib/version'
 import { useHousehold } from '@/hooks/useHouseholdData'
 import { useUiStore } from '@/stores/ui'
 
@@ -161,7 +162,7 @@ export function AppShell() {
           </div>
 
           <div className="flex justify-center">
-            <Link to="/privacidad" className="text-[11px] text-muted-foreground hover:text-brand hover:underline">
+            <Link to="/privacidad" className="text-[11px] text-muted-foreground transition hover:text-brand hover:underline">
               Política de privacidad
             </Link>
           </div>
@@ -169,13 +170,23 @@ export function AppShell() {
       </aside>
 
       {/* Contenido */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <OfflineBanner />
         <main
           ref={mainRef}
-          className="mx-auto w-full max-w-3xl flex-1 px-4 pb-32 pt-safe md:max-w-[1320px] md:px-8 md:pb-12 lg:px-10"
+          className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-28 pt-safe md:max-w-[1320px] md:px-8 md:pb-8 lg:px-10"
         >
-          <Outlet />
+          <div className="flex-1">
+            <Outlet />
+          </div>
+
+          {/* Footer sutil unificado en todas las pantallas */}
+          <footer className="mt-10 flex items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground/80 md:justify-end">
+            <Link to="/privacidad" className="transition hover:text-brand hover:underline md:hidden">
+              Política de privacidad
+            </Link>
+            <span>Cuentas en Orden · v{APP_VERSION}</span>
+          </footer>
         </main>
       </div>
 

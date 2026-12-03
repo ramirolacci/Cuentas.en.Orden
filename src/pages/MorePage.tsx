@@ -122,14 +122,6 @@ export function MorePage() {
           ))}
         </div>
       </Card>
-
-      <div className="flex items-center justify-center gap-3 pt-2 text-xs text-muted-foreground">
-        <span>Cuentas en Orden · v1.0</span>
-        <span>·</span>
-        <Link to="/privacidad" className="underline hover:text-foreground">
-          Privacidad
-        </Link>
-      </div>
     </div>
   )
 }
