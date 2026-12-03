@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
@@ -72,10 +72,9 @@ const DESKTOP_SECTIONS: { title: string; items: DesktopNavItem[] }[] = [
 ]
 
 export function AppShell() {
-  const { txSheetOpen, editingTx, openNewTx, closeTxSheet } = useUiStore()
+  const { txSheetOpen, editingTx, profileOpen, openNewTx, closeTxSheet, openProfile, closeProfile } = useUiStore()
   const { user, isLocalMode, signOut } = useAuth()
   const { data: householdData } = useHousehold()
-  const [profileOpen, setProfileOpen] = useState(false)
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
 
@@ -135,7 +134,7 @@ export function AppShell() {
           <div className="flex items-center gap-1.5 rounded-xl bg-background/60 p-1.5">
             <button
               type="button"
-              onClick={() => setProfileOpen(true)}
+              onClick={openProfile}
               title="Configurar mi perfil"
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left transition hover:bg-surface-muted/70"
             >
@@ -212,7 +211,7 @@ export function AppShell() {
       </nav>
 
       <NewTransactionSheet open={txSheetOpen} editing={editingTx} onClose={closeTxSheet} />
-      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
+      <ProfileModal open={profileOpen} onClose={closeProfile} />
       <Toaster />
     </div>
   )

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/layout/AppShell'
 import { useAuth } from '@/lib/auth'
+import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
 export function AuthPage() {
@@ -43,8 +45,8 @@ export function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm space-y-6 animate-fade-up">
+    <div className="flex min-h-dvh flex-col px-4 pt-10 pb-6">
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center space-y-6 animate-fade-up">
         <div className="flex flex-col items-center text-center">
           <Logo />
           <p className="mt-2 text-sm text-muted-foreground">Las finanzas de la pareja, claras y compartidas.</p>
@@ -84,7 +86,7 @@ export function AuthPage() {
             <Input
               label="Email"
               type="email"
-              placeholder="vos@ejemplo.com"
+              placeholder="usuario@ejemplo.com"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -110,6 +112,13 @@ export function AuthPage() {
           </form>
         </Card>
       </div>
+
+      <footer className="mx-auto mt-10 flex w-full max-w-sm items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground/80">
+        <Link to="/privacidad" className="transition hover:text-brand hover:underline">
+          Política de privacidad
+        </Link>
+        <span>Cuentas en Orden · v{APP_VERSION}</span>
+      </footer>
     </div>
   )
 }

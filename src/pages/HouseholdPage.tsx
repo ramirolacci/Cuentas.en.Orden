@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Check, Cloud, CloudOff, Copy, LogOut, UserPlus } from 'lucide-react'
+import { ArrowLeft, Check, Cloud, CloudOff, Copy, UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -13,7 +13,7 @@ import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type SplitMode } from '@/lib/types'
 
 export function HouseholdPage() {
-  const { user, isLocalMode, signOut } = useAuth()
+  const { user, isLocalMode } = useAuth()
   const { data } = useHousehold()
   const { update, updateMemberName, updateMemberIncome, createInvite } = useHouseholdMutations()
 
@@ -208,12 +208,6 @@ export function HouseholdPage() {
           </Button>
         )}
       </Card>
-
-      {!isLocalMode && (
-        <Button variant="outline" block onClick={signOut} className="md:hidden">
-          <LogOut className="size-4" /> Cerrar sesión
-        </Button>
-      )}
     </div>
   )
 }

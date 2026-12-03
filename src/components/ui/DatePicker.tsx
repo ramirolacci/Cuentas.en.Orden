@@ -113,7 +113,7 @@ export function DatePicker({
             role="dialog"
             aria-label="Elegir fecha"
             className={cn(
-              'absolute right-0 z-50 w-72 rounded-2xl border border-border bg-surface p-3.5 shadow-xl animate-fade-up',
+              'absolute right-0 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface p-3.5 shadow-xl animate-fade-up',
               openUp ? 'bottom-full mb-1' : 'top-full mt-1',
             )}
           >

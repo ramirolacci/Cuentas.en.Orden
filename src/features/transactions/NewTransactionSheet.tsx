@@ -234,7 +234,7 @@ export function NewTransactionSheet({ open, editing, onClose }: Props) {
 
   return (
     <Sheet open={open} onClose={onClose} title={editing ? 'Editar movimiento' : 'Nuevo movimiento'}>
-      <form onSubmit={handleSubmit} className="flex min-h-[590px] flex-col justify-between gap-4">
+      <form onSubmit={handleSubmit} className="flex min-h-[500px] flex-col justify-between gap-4 md:min-h-[590px]">
         <div className="space-y-4">
           {/* Selector de pestañas */}
           <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">

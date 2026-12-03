@@ -11,8 +11,11 @@ import { Progress } from '@/components/ui/Progress'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { AccountAvatar } from '@/components/AccountAvatar'
+import { UserAvatar } from '@/components/UserAvatar'
+import { Logo } from '@/components/layout/AppShell'
 import { Amount } from '@/components/ui/Amount'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
+import { useAuth } from '@/lib/auth'
 import {
   useAccounts,
   useBudgets,
@@ -43,9 +46,11 @@ export function HomePage() {
   const monthKey = toMonthKey(monthDate)
   const monthLabel = format(monthDate, 'MMMM yyyy', { locale: es })
 
+  const { user } = useAuth()
   const { data: householdData } = useHousehold()
   const household = householdData?.household
   const members = householdData?.members ?? []
+  const currentMember = members.find((m) => m.user_id === user?.id)
   const { data: accounts = [] } = useAccounts(household?.id)
   const { data: categories = [] } = useCategories(household?.id)
   const { data: transactions = [] } = useTransactions(household?.id)
@@ -55,7 +60,7 @@ export function HomePage() {
   const { data: goals = [] } = useSavingsGoals(household?.id)
   const saveTx = useSaveTransaction(household?.id)
 
-  const { openNewTx, openEditTx } = useUiStore()
+  const { openNewTx, openEditTx, openProfile } = useUiStore()
   const today = todayIso()
 
   const currency = household?.default_currency ?? 'ARS'
@@ -369,6 +374,24 @@ export function HomePage() {
 
   return (
     <div className="space-y-4 lg:space-y-5 animate-fade-up">
+      {/* Barra superior compacta solo en móvil: logo + acceso rápido a Mi perfil */}
+      <div className="flex items-center justify-between pt-4 md:hidden">
+        <Logo />
+        <button
+          type="button"
+          onClick={openProfile}
+          aria-label="Abrir mi perfil"
+          className="rounded-full p-0.5 transition active:scale-95"
+        >
+          <UserAvatar
+            name={currentMember?.profile.display_name ?? user?.displayName ?? 'Usuario'}
+            color={currentMember?.profile.avatar_color ?? '#1d5c63'}
+            avatarUrl={currentMember?.profile.avatar_url ?? null}
+            size="sm"
+          />
+        </button>
+      </div>
+
       <PageHeader
         subtitle={household?.name ?? 'Nuestro hogar'}
         title="Resumen"
