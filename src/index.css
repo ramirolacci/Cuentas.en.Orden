@@ -97,6 +97,22 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    touch-action: manipulation;
+  }
+  /* Evita el auto-zoom de iOS Safari/Chrome cuando un campo recibe foco en móvil */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

@@ -100,7 +100,7 @@ export function TransactionsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nota, categoría, cuenta o monto…"
-            className="h-12 w-full rounded-xl border border-border bg-surface pl-12 pr-10 text-[15px] placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 lg:h-11 lg:text-sm"
+            className="h-12 w-full rounded-xl border border-border bg-surface pl-12 pr-10 text-base placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 md:text-[15px] lg:h-11 lg:text-sm"
           />
           {search && (
             <button

@@ -129,7 +129,7 @@ export function HouseholdPage() {
                         value={memberNameDraft}
                         onChange={(e) => setMemberNameDraft(e.target.value)}
                         placeholder="Nombre"
-                        className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm"
+                        className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-base md:text-sm"
                         autoFocus
                       />
                       <div className="flex gap-2">
@@ -138,7 +138,7 @@ export function HouseholdPage() {
                           onChange={(e) => setMemberIncomeDraft(formatMoneyInputLive(e.target.value))}
                           inputMode="decimal"
                           placeholder="Ingreso mensual ref. (ej: 1.200.000)"
-                          className="h-9 flex-1 rounded-lg border border-border bg-background px-2.5 text-sm"
+                          className="h-9 flex-1 rounded-lg border border-border bg-background px-2.5 text-base md:text-sm"
                         />
                         <Button size="sm" onClick={() => handleSaveMember(m.user_id)}>
                           OK

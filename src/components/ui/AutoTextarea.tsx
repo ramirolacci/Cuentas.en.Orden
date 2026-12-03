@@ -36,7 +36,7 @@ export function AutoTextarea({ label, error, className, id, value, onChange, ...
         value={value}
         onChange={onChange}
         className={cn(
-          'no-scrollbar min-h-11 max-h-32 w-full resize-none overflow-y-auto rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed transition-colors placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+          'no-scrollbar min-h-11 max-h-32 w-full resize-none overflow-y-auto rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base leading-relaxed transition-colors placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 md:text-sm',
           error && 'border-expense focus:border-expense focus:ring-expense/20',
           className,
         )}

@@ -35,7 +35,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error}
             aria-describedby={error || hint ? `${inputId}-msg` : undefined}
             className={cn(
-              'h-12 w-full rounded-xl border border-border bg-surface px-4 text-[15px] transition-colors placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20',
+              'h-12 w-full rounded-xl border border-border bg-surface px-4 text-base transition-colors placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 md:text-[15px]',
               isPassword && 'pr-12',
               error && 'border-expense focus:border-expense focus:ring-expense/20',
               className,

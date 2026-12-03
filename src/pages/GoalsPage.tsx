@@ -375,7 +375,6 @@ export function GoalsPage() {
               onChange={setTargetDate}
               placeholder="Sin fecha"
               clearable
-              openUp
             />
           </div>
 
