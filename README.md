@@ -11,13 +11,13 @@
 App web progresiva (PWA) y móvil diseñada para administrar la economía del hogar en Argentina: gastos, ingresos, presupuestos, cuotas con tarjeta, gastos fijos, patrimonio en ARS/USD y división justa en pareja, sincronizado en tiempo real.
 
 <p>
-  <img src="https://img.shields.io/badge/React-19-1D5C63?style=for-the-badge&logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-1D5C63?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-v4-1D5C63?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/Supabase-Realtime-1D5C63?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Vite-8-1D5C63?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS v4" />
+  <img src="https://img.shields.io/badge/Supabase-%233ECF8E.svg?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" />
+  <img src="https://img.shields.io/badge/vite-%23646CFF.svg?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 8" />
   <img src="https://img.shields.io/badge/Capacitor-9-1D5C63?style=for-the-badge&logo=capacitor&logoColor=white" alt="Capacitor 9" />
-  <img src="https://img.shields.io/badge/Vitest-41_tests-F7B538?style=for-the-badge&logo=vitest&logoColor=122B2F" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Vitest-%23252529.svg?style=for-the-badge&logo=vitest&logoColor=FCC72B" alt="Vitest" />
 </p>
 
 </div>
