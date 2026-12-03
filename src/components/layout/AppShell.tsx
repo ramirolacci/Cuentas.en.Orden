@@ -88,21 +88,21 @@ export function AppShell() {
   return (
     <div className="min-h-dvh md:flex">
       {/* Barra lateral — escritorio */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface md:flex lg:w-68">
-        <div className="p-5 pb-3">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface md:flex xl:w-68">
+        <div className="p-4 pb-2 xl:p-5 xl:pb-3">
           <Logo />
           <button
             onClick={openNewTx}
-            className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent font-bold text-accent-foreground shadow-accent transition hover:bg-accent-hover active:scale-[0.98]"
+            className="mt-3.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-bold text-accent-foreground shadow-accent transition hover:bg-accent-hover active:scale-[0.98] xl:mt-5 xl:h-11 xl:text-base"
           >
-            <Plus className="size-5" strokeWidth={2.5} /> Nuevo movimiento
+            <Plus className="size-4 xl:size-5" strokeWidth={2.5} /> Nuevo movimiento
           </button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+        <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-1.5 xl:space-y-5 xl:py-2">
           {DESKTOP_SECTIONS.map((section) => (
             <div key={section.title}>
-              <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+              <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 xl:mb-1.5">
                 {section.title}
               </p>
               <div className="space-y-0.5">
@@ -113,7 +113,7 @@ export function AppShell() {
                     end={end}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
+                        'flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors xl:gap-3 xl:py-2',
                         isActive
                           ? 'bg-brand-soft text-brand'
                           : 'text-muted-foreground hover:bg-surface-muted/70 hover:text-foreground',
@@ -173,7 +173,7 @@ export function AppShell() {
         <OfflineBanner />
         <main
           ref={mainRef}
-          className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-28 pt-safe md:max-w-[1320px] md:px-8 md:pb-8 lg:px-10"
+          className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-28 pt-safe md:max-w-[1320px] md:px-6 md:pb-8 xl:px-10"
         >
           <div className="flex-1">
             <Outlet />

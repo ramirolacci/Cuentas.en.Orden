@@ -120,13 +120,13 @@ export function TransactionsPage() {
             value={accountFilter}
             onChange={setAccountFilter}
             options={accountFilterOptions}
-            className="min-w-0 lg:w-52"
+            className="min-w-0 lg:w-44 xl:w-52"
           />
           <Select
             value={categoryFilter}
             onChange={setCategoryFilter}
             options={categoryFilterOptions}
-            className="min-w-0 lg:w-52"
+            className="min-w-0 lg:w-44 xl:w-52"
           />
         </div>
       </div>

@@ -106,7 +106,7 @@ export function HomePage() {
       <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
       <div className="relative">
         <p className="text-sm font-medium capitalize opacity-85">{monthLabel} · Saldo del mes</p>
-        <p className="mt-1 text-4xl font-extrabold tracking-tight lg:text-5xl">
+        <p className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
           <AnimatedMoney cents={summary.netCents} currency={currency} />
         </p>
       </div>
@@ -172,7 +172,7 @@ export function HomePage() {
           </Link>
         }
       />
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
         {accounts.map((acc) => {
           const bal = calculateAccountBalance(acc, transactions)
           return (
@@ -467,7 +467,7 @@ function Stat({
       <p className="flex items-center gap-1.5 text-xs font-medium opacity-90">
         {icon} {label}
       </p>
-      <p className="mt-0.5 text-lg font-bold">
+      <p className="mt-0.5 text-base font-bold xl:text-lg">
         <AnimatedMoney cents={cents} currency={currency} />
       </p>
     </div>

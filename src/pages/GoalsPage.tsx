@@ -219,14 +219,14 @@ export function GoalsPage() {
                   type="button"
                   onClick={() => setPreferredType(t)}
                   className={cn(
-                    'rounded-2xl border-2 p-3 text-left transition',
+                    'rounded-2xl border-2 p-2.5 text-left transition xl:p-3',
                     preferredType === t
                       ? 'border-brand bg-brand-soft/40'
                       : 'border-border bg-background/60 hover:border-brand/40',
                   )}
                 >
                   <p className="text-xs font-bold text-muted-foreground">{q?.label ?? t.toUpperCase()}</p>
-                  <p className="mt-1 text-lg font-extrabold">
+                  <p className="mt-1 text-base font-extrabold xl:text-lg">
                     {q ? <AnimatedNumber value={Math.round(q.sell)} prefix="$" locale /> : '—'}
                   </p>
                   <p className="tabular text-[11px] text-muted-foreground">
@@ -252,7 +252,7 @@ export function GoalsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {goalCards.map(({ goal, percentage, remainingCents, isCompleted, monthsLeft, suggestedMonthlyCents }) => {
             const isExpired = Boolean(!isCompleted && goal.target_date && goal.target_date < today)
             return (
