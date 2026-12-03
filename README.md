@@ -5,7 +5,9 @@
 <br />
 <br />
 
-# Cuentas en Orden
+<h1>
+  <img src="public/favicon.svg" alt="Logo de Cuentas en Orden" width="36" height="36" align="absmiddle" />&nbsp; Cuentas en Orden
+</h1>
 
 **Las finanzas de la pareja, claras y compartidas.**  
 App web progresiva (PWA) y móvil diseñada para administrar la economía del hogar en Argentina: gastos, ingresos, presupuestos, cuotas con tarjeta, gastos fijos, patrimonio en ARS/USD y división justa en pareja, sincronizado en tiempo real.
