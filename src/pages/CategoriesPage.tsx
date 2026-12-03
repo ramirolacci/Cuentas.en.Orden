@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -82,12 +81,6 @@ export function CategoriesPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4 md:hidden">
-        <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          <ArrowLeft className="size-4" /> Más
-        </Link>
-      </div>
-
       <PageHeader
         title="Categorías"
         subtitle="Personalizá íconos y colores"

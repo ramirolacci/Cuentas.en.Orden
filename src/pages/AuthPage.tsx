@@ -75,8 +75,8 @@ export function AuthPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'register' && (
               <Input
-                label="Tu nombre"
-                placeholder="Ej: Ramiro"
+                label="Tu nombre y apellido"
+                placeholder="Ingresar nombre y apellido"
                 autoComplete="name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}

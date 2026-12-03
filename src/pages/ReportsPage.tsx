@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Area,
   AreaChart,
@@ -14,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { AlertTriangle, ArrowLeft, BarChart3, Download, Info, Sparkles, TrendingUp } from 'lucide-react'
+import { AlertTriangle, BarChart3, Download, Info, Sparkles, TrendingUp } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -76,19 +75,26 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4 md:hidden">
-        <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          <ArrowLeft className="size-4" /> Más
-        </Link>
-      </div>
-
       <PageHeader
         title="Reportes"
         subtitle="Evolución, comparativas e insights"
-        action={<MonthSwitcher date={monthDate} onChange={setMonthDate} />}
+        action={
+          <div className="flex w-full items-center justify-between gap-2 md:w-auto">
+            <MonthSwitcher date={monthDate} onChange={setMonthDate} />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleExportCsv}
+              disabled={transactions.length === 0}
+              className="md:hidden"
+            >
+              <Download className="size-4" /> Exportar CSV
+            </Button>
+          </div>
+        }
       />
 
-      {/* Controles: rango + exportar */}
+      {/* Controles: rango + exportar (en desktop) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-xl bg-surface-muted p-1">
           {([6, 12] as const).map((r) => (
@@ -106,7 +112,13 @@ export function ReportsPage() {
           ))}
         </div>
 
-        <Button size="sm" variant="outline" onClick={handleExportCsv} disabled={transactions.length === 0}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handleExportCsv}
+          disabled={transactions.length === 0}
+          className="hidden md:inline-flex"
+        >
           <Download className="size-4" /> Exportar CSV
         </Button>
       </div>

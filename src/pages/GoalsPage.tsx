@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarClock, CheckCircle2, Pencil, PiggyBank, Plus, RefreshCw, Target, Trash2 } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Pencil, PiggyBank, Plus, RefreshCw, Target, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -149,12 +148,6 @@ export function GoalsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4 md:hidden">
-        <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          <ArrowLeft className="size-4" /> Más
-        </Link>
-      </div>
-
       <PageHeader
         title="Ahorro y dólares"
         subtitle="Patrimonio ARS/USD, cotizaciones y metas"
@@ -166,10 +159,10 @@ export function GoalsPage() {
       />
 
       {/* Patrimonio + Cotizaciones lado a lado en escritorio */}
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div
           data-anim="hero"
-          className="relative overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:col-span-6"
+          className="relative min-w-0 overflow-hidden rounded-3xl bg-brand p-5 text-brand-foreground shadow-float lg:col-span-6"
         >
           <div className="absolute -right-10 -top-10 size-44 rounded-full bg-accent/25" />
           <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
@@ -194,7 +187,7 @@ export function GoalsPage() {
         </div>
 
         {/* Cotizaciones del dólar */}
-        <Card className="flex flex-col justify-between lg:col-span-6">
+        <Card className="flex min-w-0 flex-col justify-between lg:col-span-6">
           <CardHeader
             title="Cotizaciones (elegí tu referencia)"
             action={
@@ -253,32 +246,32 @@ export function GoalsPage() {
           }
         />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {goalCards.map(({ goal, percentage, remainingCents, isCompleted, monthsLeft, suggestedMonthlyCents }) => {
             const isExpired = Boolean(!isCompleted && goal.target_date && goal.target_date < today)
             return (
-              <Card key={goal.id}>
-                <div className="flex items-start gap-3">
-                  <button type="button" onClick={() => openEdit(goal)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+              <Card key={goal.id} className="min-w-0 overflow-hidden">
+                <div className="flex items-start gap-2 sm:gap-3">
+                  <button type="button" onClick={() => openEdit(goal)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3">
                     <CategoryIcon icon={goal.icon} color={goal.color} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="truncate font-bold">{goal.name}</p>
+                        <p className="truncate text-sm font-bold sm:text-base">{goal.name}</p>
                         {isCompleted && <CheckCircle2 className="size-4 shrink-0 text-income" />}
                       </div>
-                      <p className="tabular text-xs text-muted-foreground">
+                      <p className="tabular truncate text-xs text-muted-foreground">
                         {formatMoney(goal.current_cents, goal.currency, { compact: true })} de{' '}
                         {formatMoney(goal.target_cents, goal.currency, { compact: true })}
                       </p>
                     </div>
                   </button>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                     <Button
                       size="sm"
                       variant="ghost"
                       aria-label={`Editar ${goal.name}`}
                       onClick={() => openEdit(goal)}
-                      className="px-2.5"
+                      className="size-8 p-0 sm:h-9 sm:w-auto sm:px-2.5"
                     >
                       <Pencil className="size-4" />
                     </Button>
@@ -289,8 +282,9 @@ export function GoalsPage() {
                         setContribGoal(goal)
                         setContribAmount('')
                       }}
+                      className="h-8 px-2.5 text-xs sm:h-9 sm:px-3.5 sm:text-sm"
                     >
-                      <PiggyBank className="size-4" /> Aportar
+                      <PiggyBank className="size-3.5 sm:size-4" /> Aportar
                     </Button>
                   </div>
                 </div>
@@ -302,7 +296,7 @@ export function GoalsPage() {
                   />
                 </div>
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
                   <span className="tabular font-bold">{percentage}% completado</span>
                   {isCompleted ? (
                     <span className="font-semibold text-income">¡Meta alcanzada! 🎉</span>

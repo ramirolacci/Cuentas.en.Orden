@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowLeft, Calendar, CreditCard, Plus } from 'lucide-react'
+import { Calendar, CreditCard, Plus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -43,12 +43,6 @@ export function CardsPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4 md:hidden">
-        <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          <ArrowLeft className="size-4" /> Más
-        </Link>
-      </div>
-
       <PageHeader
         title="Tarjetas de crédito"
         subtitle="Resúmenes, cierres y proyección de cuotas"

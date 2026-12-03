@@ -1,6 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, CalendarClock, CheckCircle2, Plus, Repeat, Trash2 } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Plus, Repeat, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -163,16 +162,17 @@ export function RecurringPage() {
 
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className="pt-4 md:hidden">
-        <Link to="/mas" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-          <ArrowLeft className="size-4" /> Más
-        </Link>
-      </div>
-
       <PageHeader
         title="Gastos fijos"
         subtitle="Alquiler, servicios, suscripciones y sueldos"
-        action={<MonthSwitcher date={monthDate} onChange={setMonthDate} />}
+        action={
+          <div className="flex w-full items-center justify-between gap-2 md:w-auto">
+            <MonthSwitcher date={monthDate} onChange={setMonthDate} />
+            <Button size="sm" onClick={openCreate} className="shrink-0 gap-1.5 px-2.5 text-xs md:hidden">
+              <Plus className="size-3.5" /> Nuevo gasto fijo
+            </Button>
+          </div>
+        }
       />
 
       {/* Resumen del mes */}
@@ -199,7 +199,7 @@ export function RecurringPage() {
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className="hidden justify-end md:flex">
         <Button size="sm" onClick={openCreate}>
           <Plus className="size-4" /> Nuevo gasto fijo
         </Button>
