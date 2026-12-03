@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { AnimatedMoney } from '@/components/ui/AnimatedValue'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { Amount } from '@/components/ui/Amount'
 import {
@@ -23,7 +24,7 @@ import {
 import { useAuth } from '@/lib/auth'
 import { todayIso, toMonthKey } from '@/lib/finance'
 import { getMonthlyRecurringStatus, type MonthlyRecurringItem } from '@/lib/phase2'
-import { formatMoney, formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
+import { formatMoneyInputLive, parseMoneyInput } from '@/lib/money'
 import { SPLIT_MODE_LABELS, type RecurringRule, type SplitMode } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -180,20 +181,20 @@ export function RecurringPage() {
         <div className="grid grid-cols-3 gap-2.5">
           <Card className="p-3">
             <p className="text-[11px] font-semibold text-muted-foreground">Total fijos</p>
-            <p className="tabular mt-1 text-base font-extrabold">
-              {formatMoney(summary.plannedExpenseCents, currency, { compact: true })}
+            <p className="mt-1 text-base font-extrabold">
+              <AnimatedMoney cents={summary.plannedExpenseCents} currency={currency} />
             </p>
           </Card>
           <Card className="p-3">
             <p className="text-[11px] font-semibold text-muted-foreground">Pagados</p>
-            <p className="tabular mt-1 text-base font-extrabold text-income">
-              {formatMoney(summary.paidExpenseCents, currency, { compact: true })}
+            <p className="mt-1 text-base font-extrabold text-income">
+              <AnimatedMoney cents={summary.paidExpenseCents} currency={currency} />
             </p>
           </Card>
           <Card className="p-3">
             <p className="text-[11px] font-semibold text-muted-foreground">Pendientes</p>
-            <p className="tabular mt-1 text-base font-extrabold text-warning">
-              {formatMoney(summary.pendingExpenseCents, currency, { compact: true })}
+            <p className="mt-1 text-base font-extrabold text-warning">
+              <AnimatedMoney cents={summary.pendingExpenseCents} currency={currency} />
             </p>
           </Card>
         </div>

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { AnimatedMoney } from '@/components/ui/AnimatedValue'
 import { AccountAvatar } from '@/components/AccountAvatar'
 import { useAccounts, useArchiveAccount, useHousehold, useSaveAccount, useTransactions } from '@/hooks/useHouseholdData'
 import { calculateAccountBalance } from '@/lib/finance'
@@ -185,8 +186,8 @@ export function AccountsPage() {
           {CURRENCIES.map((cur) => (
             <Card key={cur}>
               <p className="text-xs font-semibold text-muted-foreground">Total en {cur}</p>
-              <p className="tabular mt-1 text-xl font-extrabold">
-                {formatMoney(totalsByCurrency[cur], cur, { compact: true })}
+              <p className="mt-1 text-xl font-extrabold">
+                <AnimatedMoney cents={totalsByCurrency[cur]} currency={cur} />
               </p>
             </Card>
           ))}

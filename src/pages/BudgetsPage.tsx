@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { Progress } from '@/components/ui/Progress'
+import { AnimatedMoney, AnimatedNumber } from '@/components/ui/AnimatedValue'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
@@ -185,7 +186,9 @@ export function BudgetsPage() {
                   <div>
                     <div className="mb-2 flex items-baseline justify-between">
                       <p className="text-sm font-bold">Total presupuestado</p>
-                      <p className="tabular text-sm font-bold text-muted-foreground">{budgetReport.totalPercentage}% usado</p>
+                      <p className="text-sm font-bold text-muted-foreground">
+                        <AnimatedNumber value={budgetReport.totalPercentage} suffix="% usado" />
+                      </p>
                     </div>
                     <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto global" />
                   </div>
@@ -289,7 +292,7 @@ export function BudgetsPage() {
                             : 'text-muted-foreground',
                       )}
                     >
-                      {item.percentage}%
+                      <AnimatedNumber value={item.percentage} suffix="%" />
                     </span>
                   </div>
                   <Progress value={item.spentCents} max={item.limitCents} label={item.category.name} />
@@ -351,8 +354,8 @@ export function BudgetsPage() {
                               <ArrowRight className="size-4 text-brand" />
                               <span>{to?.profile.display_name ?? 'Integrante'}</span>
                             </p>
-                            <p className="tabular mt-1 text-2xl font-extrabold text-brand">
-                              {formatMoney(tr.amountCents, currency, { compact: true })}
+                            <p className="mt-1 text-2xl font-extrabold text-brand">
+                              <AnimatedMoney cents={tr.amountCents} currency={currency} />
                             </p>
                             <p className="text-xs text-muted-foreground">Diferencia acumulada del mes</p>
                           </div>
@@ -530,8 +533,12 @@ function RuleBox({
   return (
     <div className="rounded-2xl bg-background/70 p-3">
       <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
-      <p className={cn('tabular mt-0.5 text-xl font-extrabold', tone)}>{pct}%</p>
-      <p className="tabular text-[11px] font-medium text-foreground">{formatMoney(cents, currency, { compact: true })}</p>
+      <p className={cn('mt-0.5 text-xl font-extrabold', tone)}>
+        <AnimatedNumber value={pct} suffix="%" />
+      </p>
+      <p className="text-[11px] font-medium text-foreground">
+        <AnimatedMoney cents={cents} currency={currency} />
+      </p>
       <p className="text-[10px] text-muted-foreground">{target}</p>
     </div>
   )

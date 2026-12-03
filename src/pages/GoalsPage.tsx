@@ -8,6 +8,8 @@ import { Select } from '@/components/ui/Select'
 import { DatePicker } from '@/components/ui/DatePicker'
 import { Sheet } from '@/components/ui/Sheet'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { Progress } from '@/components/ui/Progress'
+import { AnimatedMoney, AnimatedNumber } from '@/components/ui/AnimatedValue'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { toast } from '@/stores/toast'
 import {
@@ -168,20 +170,24 @@ export function GoalsPage() {
           <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
             Patrimonio total · Dólar {activeQuote?.label ?? 'MEP'} (${arsPerUsd.toLocaleString('es-AR')})
           </p>
-          <p className="tabular mt-1 text-3xl font-extrabold tracking-tight">
-            {formatMoney(netWorth.totalInArsCents, 'ARS', { compact: true })}
+          <p className="mt-1 text-3xl font-extrabold tracking-tight">
+            <AnimatedMoney cents={netWorth.totalInArsCents} currency="ARS" />
           </p>
-          <p className="tabular text-sm font-semibold opacity-90">
-            ≈ {formatMoney(netWorth.totalInUsdCents, 'USD', { compact: true })}
+          <p className="text-sm font-semibold opacity-90">
+            ≈ <AnimatedMoney cents={netWorth.totalInUsdCents} currency="USD" />
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
               <p className="text-xs opacity-85">En pesos (ARS)</p>
-              <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.arsCents, 'ARS', { compact: true })}</p>
+              <p className="mt-0.5 text-base font-bold">
+                <AnimatedMoney cents={netWorth.arsCents} currency="ARS" />
+              </p>
             </div>
             <div className="rounded-2xl bg-white/15 p-3 backdrop-blur">
               <p className="text-xs opacity-85">En dólares (USD)</p>
-              <p className="tabular mt-0.5 text-base font-bold">{formatMoney(netWorth.usdCents, 'USD', { compact: true })}</p>
+              <p className="mt-0.5 text-base font-bold">
+                <AnimatedMoney cents={netWorth.usdCents} currency="USD" />
+              </p>
             </div>
           </div>
         </div>
@@ -220,8 +226,8 @@ export function GoalsPage() {
                   )}
                 >
                   <p className="text-xs font-bold text-muted-foreground">{q?.label ?? t.toUpperCase()}</p>
-                  <p className="tabular mt-1 text-lg font-extrabold">
-                    ${q ? Math.round(q.sell).toLocaleString('es-AR') : '—'}
+                  <p className="mt-1 text-lg font-extrabold">
+                    {q ? <AnimatedNumber value={Math.round(q.sell)} prefix="$" locale /> : '—'}
                   </p>
                   <p className="tabular text-[11px] text-muted-foreground">
                     Compra ${q ? Math.round(q.buy).toLocaleString('es-AR') : '—'}
@@ -289,15 +295,18 @@ export function GoalsPage() {
                   </div>
                 </div>
 
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${percentage}%`, backgroundColor: isCompleted ? 'var(--income)' : goal.color }}
-                  />
-                </div>
+                <Progress
+                  value={percentage}
+                  max={100}
+                  barColor={isCompleted ? 'var(--income)' : goal.color}
+                  label={goal.name}
+                  className="mt-3 h-2.5"
+                />
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
-                  <span className="tabular font-bold">{percentage}% completado</span>
+                  <span className="font-bold">
+                    <AnimatedNumber value={percentage} suffix="% completado" />
+                  </span>
                   {isCompleted ? (
                     <span className="font-semibold text-income">¡Meta alcanzada! 🎉</span>
                   ) : isExpired ? (

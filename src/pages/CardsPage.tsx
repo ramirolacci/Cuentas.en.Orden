@@ -7,11 +7,11 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { AnimatedMoney } from '@/components/ui/AnimatedValue'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { useAccounts, useCategories, useHousehold, useTransactions } from '@/hooks/useHouseholdData'
 import { todayIso } from '@/lib/finance'
 import { calculateCardStatements } from '@/lib/phase2'
-import { formatMoney } from '@/lib/money'
 import { useUiStore } from '@/stores/ui'
 import { cn } from '@/lib/utils'
 
@@ -112,8 +112,8 @@ export function CardsPage() {
                   {selectedCycleIdx === 0 ? 'Resumen actual' : 'Resumen proyectado'} · Cierra{' '}
                   {format(parseISO(activeStatement.closingDate), "d 'de' MMM", { locale: es })}
                 </p>
-                <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">
-                  {formatMoney(activeStatement.totalCents, activeCard.currency, { compact: true })}
+                <p className="mt-1 text-4xl font-extrabold tracking-tight">
+                  <AnimatedMoney cents={activeStatement.totalCents} currency={activeCard.currency} />
                 </p>
                 <p className="mt-3 flex items-center gap-1.5 text-xs font-medium opacity-90">
                   <Calendar className="size-3.5" />
@@ -140,8 +140,8 @@ export function CardsPage() {
                       <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground capitalize">
                         {format(parseISO(st.closingDate), 'MMM yy', { locale: es })}
                       </p>
-                      <p className="tabular mt-1 text-base font-extrabold">
-                        {formatMoney(st.totalCents, activeCard.currency, { compact: true })}
+                      <p className="mt-1 text-base font-extrabold">
+                        <AnimatedMoney cents={st.totalCents} currency={activeCard.currency} />
                       </p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {st.transactions.length} {st.transactions.length === 1 ? 'consumo' : 'consumos'}

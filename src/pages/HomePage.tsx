@@ -8,6 +8,7 @@ import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Progress } from '@/components/ui/Progress'
+import { AnimatedMoney, AnimatedNumber } from '@/components/ui/AnimatedValue'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { CategoryIcon } from '@/components/CategoryIcon'
 import { AccountAvatar } from '@/components/AccountAvatar'
@@ -105,8 +106,8 @@ export function HomePage() {
       <div className="absolute -bottom-16 right-10 size-32 rounded-full bg-white/8" />
       <div className="relative">
         <p className="text-sm font-medium capitalize opacity-85">{monthLabel} · Saldo del mes</p>
-        <p className="tabular mt-1 text-4xl font-extrabold tracking-tight lg:text-5xl">
-          {formatMoney(summary.netCents, currency, { compact: true })}
+        <p className="mt-1 text-4xl font-extrabold tracking-tight lg:text-5xl">
+          <AnimatedMoney cents={summary.netCents} currency={currency} />
         </p>
       </div>
       <div className="relative mt-5 grid grid-cols-2 gap-3">
@@ -121,7 +122,9 @@ export function HomePage() {
       <Card className="transition hover:border-brand/50">
         <div className="mb-2 flex items-baseline justify-between">
           <p className="text-sm font-bold">Presupuesto del mes</p>
-          <p className="tabular text-sm font-semibold text-muted-foreground">{budgetReport.totalPercentage}% usado</p>
+          <p className="text-sm font-semibold text-muted-foreground">
+            <AnimatedNumber value={budgetReport.totalPercentage} suffix="% usado" />
+          </p>
         </div>
         <Progress value={budgetReport.totalSpentCents} max={budgetReport.totalLimitCents} label="Presupuesto del mes" />
         <p className="tabular mt-2 text-xs text-muted-foreground">
@@ -182,8 +185,8 @@ export function HomePage() {
                 <AccountAvatar icon={acc.icon} color={acc.color} type={acc.type} size="sm" />
                 <p className="truncate text-xs font-semibold text-muted-foreground">{acc.name}</p>
               </div>
-              <p className="tabular mt-1.5 text-base font-bold">
-                {formatMoney(bal, acc.currency, { compact: true })}
+              <p className="mt-1.5 text-base font-bold">
+                <AnimatedMoney cents={bal} currency={acc.currency} />
               </p>
             </Link>
           )
@@ -278,18 +281,23 @@ export function HomePage() {
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="truncate text-sm font-semibold">{item.name}</p>
-                <p className="tabular text-sm font-bold">{formatMoney(item.cents, currency, { compact: true })}</p>
+                <p className="text-sm font-bold">
+                  <AnimatedMoney cents={item.cents} currency={currency} />
+                </p>
               </div>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${item.percentage}%`, backgroundColor: item.color }}
-                />
-              </div>
+              <Progress
+                value={item.percentage}
+                max={100}
+                barColor={item.color}
+                label={item.name}
+                className="mt-1.5 h-1.5"
+              />
             </div>
-            <span className="tabular w-9 text-right text-xs font-semibold text-muted-foreground">
-              {item.percentage}%
-            </span>
+            <AnimatedNumber
+              value={item.percentage}
+              suffix="%"
+              className="w-9 text-right text-xs font-semibold text-muted-foreground"
+            />
           </li>
         ))}
       </ul>
@@ -315,14 +323,17 @@ export function HomePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-semibold">{g.name}</p>
-                  <p className="tabular text-xs font-bold text-muted-foreground">{p.percentage}%</p>
+                  <p className="text-xs font-bold text-muted-foreground">
+                    <AnimatedNumber value={p.percentage} suffix="%" />
+                  </p>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${p.percentage}%`, backgroundColor: g.color }}
-                  />
-                </div>
+                <Progress
+                  value={p.percentage}
+                  max={100}
+                  barColor={g.color}
+                  label={g.name}
+                  className="mt-1.5 h-1.5"
+                />
               </div>
             </li>
           )
@@ -456,7 +467,9 @@ function Stat({
       <p className="flex items-center gap-1.5 text-xs font-medium opacity-90">
         {icon} {label}
       </p>
-      <p className="tabular mt-0.5 text-lg font-bold">{formatMoney(cents, currency, { compact: true })}</p>
+      <p className="mt-0.5 text-lg font-bold">
+        <AnimatedMoney cents={cents} currency={currency} />
+      </p>
     </div>
   )
 }
