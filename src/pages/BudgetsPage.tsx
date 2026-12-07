@@ -84,6 +84,19 @@ export function BudgetsPage() {
     [settlements, monthKey, currency],
   )
 
+  const usesProportional = useMemo(
+    () =>
+      household?.default_split_mode === 'proportional' ||
+      transactions.some(
+        (tx) =>
+          tx.type === 'expense' &&
+          tx.occurred_on.startsWith(monthKey) &&
+          tx.currency === currency &&
+          tx.split_mode === 'proportional',
+      ),
+    [household?.default_split_mode, transactions, monthKey, currency],
+  )
+
   // Sheet para crear/editar presupuesto
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
@@ -376,7 +389,7 @@ export function BudgetsPage() {
                   title="Aporte de cada uno"
                   action={
                     <Link to="/hogar" className="text-xs font-semibold text-brand hover:underline">
-                      Configurar ingresos
+                      {usesProportional ? 'Configurar ingresos' : 'Configurar división'}
                     </Link>
                   }
                 />
@@ -393,7 +406,19 @@ export function BudgetsPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-bold">{mb.member.profile.display_name}</p>
                           <p className="text-xs text-muted-foreground">
-                            Proporción ingresos: <strong>{mb.incomeSharePct}%</strong>
+                            {usesProportional ? (
+                              <>
+                                Proporción ingresos: <strong>{mb.incomeSharePct}%</strong>
+                              </>
+                            ) : household?.default_split_mode === 'personal' ? (
+                              <>
+                                División por defecto: <strong>Personal</strong>
+                              </>
+                            ) : (
+                              <>
+                                División compartida: <strong>50/50</strong>
+                              </>
+                            )}
                           </p>
                         </div>
                         <span
@@ -468,7 +493,6 @@ export function BudgetsPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editingBudget ? 'Editar límite mensual' : 'Nuevo límite mensual'}
-        panelClassName="md:overflow-visible"
       >
         <form onSubmit={handleSaveBudget} className="space-y-4">
           <Select

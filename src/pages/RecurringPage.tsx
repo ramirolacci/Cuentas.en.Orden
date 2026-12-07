@@ -303,7 +303,6 @@ export function RecurringPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editing ? 'Editar gasto fijo' : 'Nuevo gasto fijo'}
-        panelClassName="md:overflow-visible"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">

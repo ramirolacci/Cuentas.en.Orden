@@ -238,7 +238,7 @@ export function AccountsPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editing ? 'Editar cuenta' : 'Nueva cuenta'}
-        panelClassName="md:overflow-visible"
+        panelClassName="md:max-w-lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Selector rápido de banco o billetera */}
@@ -320,16 +320,18 @@ export function AccountsPage() {
             </div>
           )}
 
-          <Input
-            label="Saldo inicial"
-            inputMode="decimal"
-            placeholder="Ej: 150.000"
-            hint="Con cuánto arrancás esta cuenta hoy (puede ser 0)."
-            value={initialBalance}
-            onChange={(e) => setInitialBalance(formatMoneyInputLive(e.target.value, { allowNegative: true }))}
-          />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <Input
+              label="Saldo inicial"
+              inputMode="decimal"
+              placeholder="Ej: 150.000"
+              hint="Con cuánto arrancás hoy (puede ser 0)."
+              value={initialBalance}
+              onChange={(e) => setInitialBalance(formatMoneyInputLive(e.target.value, { allowNegative: true }))}
+            />
 
-          <Select label="Titular" required value={ownerId} onChange={setOwnerId} options={ownerOptions} />
+            <Select label="Titular" required value={ownerId} onChange={setOwnerId} options={ownerOptions} />
+          </div>
 
           <div>
             <p className="mb-2 text-sm font-semibold">Color</p>
@@ -340,7 +342,7 @@ export function AccountsPage() {
                   type="button"
                   onClick={() => setColor(c)}
                   aria-label={`Color ${c}`}
-                  className={cn('size-9 rounded-full transition', color === c && 'ring-2 ring-foreground ring-offset-2 ring-offset-surface')}
+                  className={cn('size-8 rounded-full transition md:size-9', color === c && 'ring-2 ring-foreground ring-offset-2 ring-offset-surface')}
                   style={{ backgroundColor: c }}
                 />
               ))}

@@ -338,7 +338,6 @@ export function GoalsPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editing ? 'Editar meta' : 'Nueva meta de ahorro'}
-        panelClassName="md:overflow-visible"
       >
         <form onSubmit={handleSave} className="space-y-4">
           <Input label="Nombre" placeholder="Ej: Vacaciones, Fondo de emergencia" value={name} onChange={(e) => setName(e.target.value)} required />

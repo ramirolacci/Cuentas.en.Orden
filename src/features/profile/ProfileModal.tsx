@@ -127,9 +127,9 @@ export function ProfileModal({ open, onClose }: Props) {
 
   return (
     <Sheet open={open} onClose={onClose} title="Mi perfil">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4 md:space-y-3">
         {/* Foto de perfil / iniciales */}
-        <div className="flex flex-col items-center gap-3 pt-1">
+        <div className="flex flex-col items-center gap-1.5">
           <div className="relative">
             <UserAvatar name={displayName || 'U'} color={avatarColor} avatarUrl={avatarUrl} size="lg" />
             <button
@@ -168,7 +168,7 @@ export function ProfileModal({ open, onClose }: Props) {
         {/* Color de avatar (cuando no hay foto o para badges) */}
         {!avatarUrl && (
           <div>
-            <p className="mb-2 text-sm font-semibold">Color de avatar</p>
+            <p className="mb-1.5 text-sm font-semibold">Color de avatar</p>
             <div className="flex flex-wrap gap-2">
               {AVATAR_COLORS.map((c) => (
                 <button
@@ -192,10 +192,11 @@ export function ProfileModal({ open, onClose }: Props) {
           placeholder="Ej: Ramiro Lacci"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
+          className="md:h-10"
           required
         />
 
-        <Input label="Correo electrónico" value={user?.email ?? ''} disabled />
+        <Input label="Correo electrónico" value={user?.email ?? ''} className="md:h-10" disabled />
 
         <Input
           label={`Ingreso mensual de referencia (${household?.default_currency ?? 'ARS'})`}
@@ -204,6 +205,7 @@ export function ProfileModal({ open, onClose }: Props) {
           hint="Opcional · se usa si dividen gastos de forma proporcional."
           value={income}
           onChange={(e) => setIncome(formatMoneyInputLive(e.target.value))}
+          className="md:h-10"
         />
 
         {/* Apariencia: Claro / Oscuro */}
@@ -238,7 +240,7 @@ export function ProfileModal({ open, onClose }: Props) {
         {error && <p className="rounded-xl bg-expense/10 px-3 py-2 text-xs font-medium text-expense">{error}</p>}
 
         <div className="space-y-2 pt-1">
-          <Button type="submit" block size="lg" disabled={saving}>
+          <Button type="submit" block size="lg" disabled={saving} className="md:h-11">
             {saving ? 'Guardando…' : 'Guardar perfil'}
           </Button>
           {!isLocalMode && (
@@ -246,6 +248,7 @@ export function ProfileModal({ open, onClose }: Props) {
               type="button"
               variant="outline"
               block
+              className="md:h-10"
               onClick={() => {
                 onClose()
                 void signOut()

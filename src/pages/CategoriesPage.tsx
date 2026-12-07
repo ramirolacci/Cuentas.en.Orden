@@ -125,7 +125,6 @@ export function CategoriesPage() {
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={editing ? 'Editar categoría' : 'Nueva categoría'}
-        panelClassName="md:overflow-visible"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input label="Nombre" placeholder="Ej: Gimnasio, Farmacia…" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -157,7 +156,7 @@ export function CategoriesPage() {
 
           <div>
             <p className="mb-2 text-sm font-semibold">Ícono</p>
-            <div className="grid max-h-40 grid-cols-6 gap-2 overflow-y-auto pr-1">
+            <div className="grid grid-cols-6 gap-2">
               {ICON_KEYS.map((key) => (
                 <button
                   key={key}
